@@ -1,0 +1,551 @@
+<!doctype html>
+<html lang="zh-Hant-TW">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<title>國語小幫手</title>
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="國語小幫手">
+<meta name="theme-color" content="#f7f3ee">
+<script>try{var t=localStorage.getItem('szp-theme');document.documentElement.dataset.theme=t==='blue'?'blue':'milk'}catch(e){document.documentElement.dataset.theme='milk'}</script>
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=LXGW+WenKai+TC:wght@400;700&display=swap">
+<link rel="stylesheet" href="style.css?v=49">
+</head>
+<body>
+
+<!-- 首頁 -->
+<section id="home" class="screen">
+  <header class="topbar">
+    <div class="brand">
+      <span class="brand-mark">國</span>
+      <div>
+        <h1>國語小幫手</h1>
+        <p class="sub" id="bookName">南一版 三上</p>
+      </div>
+    </div>
+    <span></span>
+    <div class="top-right">
+      <div class="total" id="totalStamp"></div>
+      <button class="parent-btn" type="button" id="btnPapers" aria-label="考卷夾"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3.5h7.5l3.5 3.5v13.5H7z"/><path d="M14.5 3.5V7H18"/><path d="M9.8 12.5l1.6 1.6 3-3.2"/></svg><span>考卷夾</span></button>
+      <button class="parent-btn" type="button" id="btnReport" aria-label="學習紀錄"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8.5" r="3.6"/><path d="M4.8 19.5c1.2-3.6 4-5.4 7.2-5.4s6 1.8 7.2 5.4"/></svg><span>學習紀錄</span></button>
+    </div>
+  </header>
+
+  <p class="mode-tip" id="modeTip" hidden></p>
+
+  <div class="notices" id="notices" hidden></div>
+  <div class="home-row" id="homeRow" hidden>
+    <div class="hcard" id="resumeBar" hidden></div>
+    <div class="hcard" id="todayCard" hidden></div>
+    <div class="hcard" id="wrongWrap" hidden></div>
+  </div>
+  <div id="wrongGrid" hidden></div>
+
+  <div class="zone mybook">
+    <div class="zone-head"><h2>我的課本</h2><span class="zone-sub" id="bookCount" hidden></span><button class="zone-link" id="btnAddList" type="button">＋ 自己加一組</button></div>
+    <div class="lesson-grid" id="lessonGrid"></div>
+  </div>
+
+  <div class="zone" id="customZone" hidden>
+    <div class="zone-head"><h2>自己加的</h2><button class="btn ghost" id="btnNewList" type="button" hidden>＋ 新增一組</button></div>
+    <div class="lesson-grid" id="customGrid"></div>
+  </div>
+</section>
+
+<!-- 單課頁（練習模式） -->
+<section id="lesson" class="screen" hidden>
+  <header class="topbar">
+    <button class="btn back" type="button" data-back="home">‹ 首頁</button>
+    <h1 id="lessonTitle" class="lesson-title"></h1>
+    <button class="btn ghost" id="btnEditList" type="button" hidden>編輯這組</button>
+  </header>
+  <div class="lesson-acts3">
+    <button class="act3" id="btnStartAll" type="button"><span class="a3-ic"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4.5 19.5l1-4.2L15.8 5a2.1 2.1 0 0 1 3 3L8.6 18.3z"/><path d="M13.8 7l3 3"/></svg></span><b>練寫字</b><small>看筆順，一筆一筆跟著寫</small></button>
+    <button class="act3" id="btnDictation" type="button"><span class="a3-ic"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3.5h7.5l3.5 3.5v13.5H7z"/><path d="M14.5 3.5V7H18"/><path d="M9.8 13l1.8 1.8 3.4-3.6"/></svg></span><b>考圈詞</b><small>看注音寫出來，像學校考圈詞</small></button>
+    <button class="act3" id="btnLessonQuiz" type="button"><span class="a3-ic"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4.5 7.5l2 2 3.5-3.5"/><path d="M13 8h6.5"/><path d="M4.5 15.5l2 2 3.5-3.5"/><path d="M13 16h6.5"/></svg></span><b>小測驗</b><small>選選看：部首、哪個字對</small></button>
+  </div>
+  <div class="zone">
+  <div class="zone-head">
+    <h2>生字</h2>
+    <div class="ltabs" role="tablist">
+      <button type="button" role="tab" class="tab" data-tab="chars"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="1.5"/><path d="M12 4v16M4 12h16" stroke-dasharray="2 2"/></svg>字卡</button>
+      <button type="button" role="tab" class="tab" data-tab="radicals"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg>部首表</button>
+    </div>
+  </div>
+  <div id="tabChars">
+    <div class="char-grid" id="charGrid"></div>
+    <p class="legend" id="keyLegend" hidden></p>
+  </div>
+  <div id="tabRadicals" hidden>
+    <div class="rad-grid" id="radGrid"></div>
+  </div>
+  </div>
+  <div class="zone" id="wordsZone">
+    <div class="zone-head"><h2 id="wordsLabel">課本語詞</h2></div>
+    <div class="word-list" id="wordList"></div>
+  </div>
+  <div class="zone zone-extra" id="extraZone">
+    <div class="zone-head"><h2>語詞</h2><span class="zone-sub">紅字是這課的生字</span></div>
+    <div class="extra-links" id="extraLinks"></div>
+  </div>
+  <div class="zone" id="lessonPapersZone" hidden>
+    <div class="zone-head"><h2>這課的考卷</h2></div>
+    <div class="test-list" id="lessonPapers"></div>
+  </div>
+</section>
+
+<!-- 考卷區 -->
+<section id="papers" class="screen" hidden>
+  <header class="topbar">
+    <button class="btn back" type="button" data-back="home">‹ 首頁</button>
+    <h1 class="lesson-title">考卷夾</h1>
+    <span></span>
+  </header>
+  <div class="lesson-acts3 papers-acts">
+    <button class="act3" type="button" id="btnMix"><span class="a3-ic"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5.5 7h10v13.5h-10z"/><path d="M8.5 4H18.5v13"/><path d="M8.3 14l1.8 1.8 3.4-3.6"/></svg></span><b>合併考</b><small>期中、期末前，選幾課一起考</small></button>
+  </div>
+  <div class="pill-chips" id="papersFilter"></div>
+  <div class="zone">
+    <div class="zone-head"><h2>圈詞</h2><span class="zone-sub">點一張看答案、訂正</span></div>
+    <div class="test-list" id="papersList"></div>
+  </div>
+  <div class="zone">
+    <div class="zone-head"><h2>小測驗</h2></div>
+    <div class="test-list" id="papersQuiz"></div>
+  </div>
+</section>
+
+<!-- 練習頁 -->
+<section id="practice" class="screen" hidden>
+  <header class="topbar">
+    <button class="btn back" type="button" id="btnPracticeBack">‹ 回課本</button>
+    <div class="pager"><span id="pIndex"></span></div>
+    <h1 class="lesson-title" id="pTitle" hidden>練習結果</h1>
+    <div class="gseg" id="gridSeg" role="group" aria-label="格子"><button type="button" data-g="tian">田字格</button><button type="button" data-g="mi">米字格</button></div>
+  </header>
+  <div class="p-dots" id="pDots" aria-hidden="true"></div>
+  <div class="practice-body">
+    <aside class="side">
+      <p class="fx-lab fx-l1 fx-only">正確的字</p>
+      <div class="char-info">
+        <button type="button" class="ref-cell" id="refCell" aria-label="正確的字，點一下看筆順"><span class="board ref-board"><svg class="grid-lines" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
+            <rect x="0.5" y="0.5" width="99" height="99" class="g-frame"/>
+            <line x1="50" y1="0" x2="50" y2="100" class="g-dash"/>
+            <line x1="0" y1="50" x2="100" y2="50" class="g-dash"/>
+            <line x1="0" y1="0" x2="100" y2="100" class="g-dash g-diag"/>
+            <line x1="100" y1="0" x2="0" y2="100" class="g-dash g-diag"/>
+          </svg><span id="refWriter" class="writer"></span><span class="play-ic" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10.5"/><path d="M10 8.2v7.6l6-3.8z"/></svg></span></span></button>
+        <dl class="facts">
+          <div><dt>部首</dt><dd id="infoRad">—</dd></div>
+          <div><dt>筆畫</dt><dd id="infoStrokes">—</dd></div>
+        </dl>
+      </div>
+      <div class="warn" id="infoWarn" hidden>這個字的筆順僅供參考，請以課本為準</div>
+      <div class="ctx-words" id="ctxWords"></div>
+      <div class="fx-word fx-only"><span class="fx-lab">考的是</span><b id="fxWord"></b></div>
+      <p class="fx-lab fx-l2 fx-only">你考試寫的</p>
+      <div class="fx-mine fx-only"><svg class="fx-g" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><line x1="50" y1="0" x2="50" y2="100"/><line x1="0" y1="50" x2="100" y2="50"/></svg><span id="fxMine"></span><span class="fx-x">✗</span></div>
+    </aside>
+    <div class="board-wrap">
+      <div class="cell big-cell">
+        <div class="board" id="board">
+          <svg class="grid-lines" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
+            <rect x="0.5" y="0.5" width="99" height="99" class="g-frame"/>
+            <line x1="50" y1="0" x2="50" y2="100" class="g-dash"/>
+            <line x1="0" y1="50" x2="100" y2="50" class="g-dash"/>
+            <line x1="0" y1="0" x2="100" y2="100" class="g-dash g-diag"/>
+            <line x1="100" y1="0" x2="0" y2="100" class="g-dash g-diag"/>
+          </svg>
+          <canvas class="ink" id="pInk"></canvas>
+          <div class="stamp" id="stamp" hidden></div>
+        </div>
+        <div class="zy-col" id="boardZy"></div>
+      </div>
+      <p class="hint" id="hint"></p>
+      <div class="p-tools">
+        <button class="btn tool" type="button" id="btnPUndo"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></svg>擦一筆</button>
+        <button class="btn tool" type="button" id="btnReplay"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16"/><path d="M10 11v6M14 11v6"/><path d="M6 7l1 12a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-12"/><path d="M9 7V4h6v3"/></svg>全部擦掉</button>
+        <button class="btn tool" type="button" id="btnSpeak"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4.5 9.5v5h3.5l4.5 3.8V5.7L8 9.5z"/><path d="M15.5 9a4.2 4.2 0 0 1 0 6"/><path d="M18 6.5a7.8 7.8 0 0 1 0 11"/></svg>唸給我聽</button>
+      </div>
+      <div class="p-nav"><button class="btn" type="button" id="btnPrev">‹ 上一個字</button><button class="btn primary" type="button" id="btnNext">下一個字 ›</button></div>
+    </div>
+  </div>
+  <div class="p-done" id="pDone" hidden></div>
+</section>
+
+<!-- 聽寫頁 -->
+<section id="dictation" class="screen" hidden>
+  <header class="topbar">
+    <button class="btn back" type="button" id="btnDictBack">‹ 先不考了</button>
+    <div class="pager"><span id="dIndex"></span></div>
+    <span class="kind-tag" id="dKind"></span>
+  </header>
+  <div class="progress-dots" id="dictDots"></div>
+  <div class="dict-body">
+    <div class="dict-ctx" id="dictCtx" hidden>
+      <p class="dict-sentence" id="dictSentence"></p>
+      <button class="btn ghost" type="button" id="btnMean">看解釋</button>
+      <p class="dict-mean" id="dictMean" hidden></p>
+    </div>
+    <div class="dict-boxes" id="dictBoxes"></div>
+    <div class="dict-ctrl">
+      <button class="btn sm tool" type="button" id="btnDictSpeak"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4.5 9.5v5h3.5l4.5 3.8V5.7L8 9.5z"/><path d="M15.5 9a4.2 4.2 0 0 1 0 6"/><path d="M18 6.5a7.8 7.8 0 0 1 0 11"/></svg></button>
+      <button class="btn sm tool" type="button" id="btnDictPeek"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z"/><circle cx="12" cy="12" r="3"/></svg>偷看一下</button>
+      <button class="btn sm tool" type="button" id="btnDictRedo"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16"/><path d="M10 11v6M14 11v6"/><path d="M6 7l1 12a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-12"/><path d="M9 7V4h6v3"/></svg>擦掉重寫</button>
+      <button class="btn primary big" type="button" id="btnDictNext" hidden>下一題 ›</button>
+    </div>
+    <p class="dict-tip" id="dictTip">看右邊的注音，一格寫一個字</p>
+  </div>
+  <div class="result" id="dictResult" hidden>
+    <div class="result-card">
+      <div class="result-stamp" id="resultStamp"></div>
+      <p id="resultText"></p>
+      <div class="result-list" id="resultList"></div>
+      <div class="nav">
+        <button class="btn" type="button" id="btnDictWrong" hidden>只考錯的</button>
+        <button class="btn primary" type="button" id="btnDictFix" hidden>✎ 訂正錯字</button>
+        <button class="btn" type="button" id="btnDictAgain">再考一次</button>
+        <button class="btn primary" type="button" id="btnDictRad" hidden>接著考部首 ›</button>
+        <button class="btn primary" type="button" id="btnDictDone">完成</button>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- 考卷（整份寫完再對答案） -->
+<section id="paper" class="screen" hidden>
+  <header class="topbar">
+    <button class="btn back" type="button" id="btnPaperBack">‹ 先不考了</button>
+    <div class="pager"><span id="pIdx"></span></div>
+    <span class="kind-tag" id="pKind"></span>
+  </header>
+  <div class="progress-dots clickable" id="paperDots"></div>
+  <div class="dict-body">
+    <div class="dict-ctx" id="paperCtx" hidden>
+      <p class="dict-sentence" id="paperSentence"></p>
+      <button class="btn ghost" type="button" id="btnPaperMean">看解釋</button>
+      <p class="dict-mean" id="paperMean" hidden></p>
+    </div>
+    <div class="dict-boxes" id="paperBoxes"></div>
+    <p class="dict-tip" id="paperTip" hidden>看注音寫出來，寫完按「下一題」。中途離開會幫你存起來</p>
+    <div class="dict-ctrl paper-bar">
+      <div class="pb-tools">
+        <button class="btn sm tool" type="button" id="btnPaperUndo"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></svg>擦一筆</button>
+        <button class="btn sm tool" type="button" id="btnPaperClear"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16"/><path d="M10 11v6M14 11v6"/><path d="M6 7l1 12a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-12"/><path d="M9 7V4h6v3"/></svg>全部擦掉</button>
+        <button class="btn sm tool" type="button" id="btnPaperSpeak" ><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4.5 9.5v5h3.5l4.5 3.8V5.7L8 9.5z"/><path d="M15.5 9a4.2 4.2 0 0 1 0 6"/><path d="M18 6.5a7.8 7.8 0 0 1 0 11"/></svg>唸給我聽</button>
+      </div>
+      <div class="pb-nav">
+        <button class="btn" type="button" id="btnPaperPrev">‹ 上一題</button>
+        <button class="btn primary" type="button" id="btnPaperNext">下一題 ›</button>
+      </div>
+    </div>
+  </div>
+  <div class="sheet cf" id="submitConfirm" hidden>
+    <div class="sheet-card">
+      <h2>要交卷了嗎？</h2>
+      <p class="cf-note" id="submitNote"></p>
+      <div class="cf-nav">
+        <button class="btn" type="button" id="btnSubmitGo">回去寫</button>
+        <button class="btn primary" type="button" id="btnSubmitYes">交卷 ›</button>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- 整頁對答案 -->
+<section id="review" class="screen" hidden>
+  <header class="topbar">
+    <button class="btn back" type="button" id="btnReviewBack">‹ 回去</button>
+    <h1 class="lesson-title" id="reviewTitle">對答案</h1>
+    <span></span>
+  </header>
+  <div class="review-head">
+    <div class="result-stamp small" id="reviewStamp"></div>
+    <div class="review-sum">
+      <p class="review-score sl" id="reviewScore"></p>
+      <p class="review-rad" id="reviewRad" hidden></p>
+      <div class="rv-legend"><span><i class="c ok">一<i class="m">✓</i></i>寫對</span><span><i class="c x">二<i class="m">✗</i></i>寫錯</span><span><i class="c x"><i class="m">✗</i></i>沒寫</span><span><i class="c fx">一</i>藍色是訂正時寫的</span><span><i class="c kn">一<i class="m">會</i></i>說會寫，不算分</span><span><i class="c gv">一</i>題目印好的</span></div>
+      <p class="rs-note">改錯了可以點那個字，換成 ✓ 或 ✗</p>
+    </div>
+  </div>
+  <div class="review-grid" id="reviewGrid"></div>
+  <div class="paper-bar review-bar">
+    <div class="rb-sub" id="reviewSub">
+      <span class="fixed-badge" id="reviewFixed" hidden>已訂正 ✓</span>
+      <button class="btn link" type="button" id="btnReviewAllFixed">已經訂正好了！</button>
+      <button class="btn link" type="button" id="btnReviewWrong" hidden>只考錯的</button>
+    </div>
+    <div class="rb-main">
+      <button class="btn primary" type="button" id="btnReviewFix">開始訂正 ›</button>
+      <button class="btn primary" type="button" id="btnReviewRad" hidden>接著考部首 ›</button>
+      <button class="btn primary" type="button" id="btnReviewDone" hidden>完成 ✓</button>
+    </div>
+  </div>
+</section>
+
+<!-- 家長紀錄 -->
+<section id="report" class="screen" hidden>
+  <header class="topbar">
+    <button class="btn back" type="button" data-back="home">‹ 首頁</button>
+    <h1 class="lesson-title">學習紀錄</h1>
+    <span></span>
+  </header>
+  <div class="seg-tabs" id="repTabs" role="tablist">
+    <button type="button" role="tab" data-rt="overview">總覽</button>
+    <button type="button" role="tab" data-rt="lessons">每一課</button>
+    <button type="button" role="tab" data-rt="tests">考試紀錄</button>
+    <button type="button" role="tab" data-rt="settings">設定</button>
+  </div>
+
+  <div class="rep-pane" data-pane="overview">
+    <div class="tiles" id="repTiles"></div>
+    <div class="zone">
+      <div class="zone-head"><h2>最近四週</h2><span class="cal-legend"><i class="d-w"></i>練習<i class="d-t"></i>圈詞<i class="d-q"></i>測驗</span></div>
+      <div class="cal" id="repCal"></div>
+    </div>
+    <div class="zone">
+      <div class="zone-head"><h2>要注意的字</h2></div>
+      <div class="rep-cols">
+        <div>
+          <h3 class="sub-label">最常寫錯</h3>
+          <div class="table-wrap"><table class="rep-table"><thead><tr><th scope="col">字</th><th scope="col">考過</th><th scope="col">寫錯</th><th scope="col">最近幾次</th></tr></thead><tbody id="repWrong"></tbody></table></div>
+        </div>
+        <div>
+          <h3 class="sub-label">容易忘記<small>以前寫對、最近又寫錯</small></h3>
+          <div class="forget" id="repForget"></div>
+          <h3 class="sub-label">小測驗常選錯</h3>
+          <div class="forget" id="repQuiz"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="rep-pane" data-pane="lessons" hidden>
+    <p class="pane-tip">圈詞、測驗是最近一次的成績。點一課看詳細紀錄，也可以清除那一課的紀錄</p>
+    <div class="lrows" id="repLessons"></div>
+  </div>
+
+  <div class="rep-pane" data-pane="tests" hidden>
+    <div class="zone">
+      <div class="zone-head"><h2>圈詞</h2><span class="zone-sub">點一張看考卷、改對錯</span></div>
+      <div class="test-list" id="repTests"></div>
+    </div>
+    <div class="zone">
+      <div class="zone-head"><h2>小測驗</h2></div>
+      <div class="test-list" id="repQuizLog"></div>
+    </div>
+  </div>
+
+  <div class="rep-pane" data-pane="settings" hidden>
+    <div class="zone">
+      <div class="zone-head"><h2>外觀</h2></div>
+      <div class="set-rows">
+        <div class="set-row"><span class="set-name">配色</span>
+          <div class="set-opts"><button type="button" class="pv th2" data-th="milk"><i class="sw sw-milk"></i>奶茶</button><button type="button" class="pv th2" data-th="blue"><i class="sw sw-blue"></i>晴空藍</button></div></div>
+        <div class="set-row"><span class="set-name">筆畫粗細</span>
+          <div class="set-opts"><button type="button" class="pv" data-pen="thin"><i class="pen-demo"></i>細</button><button type="button" class="pv" data-pen="mid"><i class="pen-demo"></i>中</button><button type="button" class="pv" data-pen="thick"><i class="pen-demo"></i>粗</button></div></div>
+      </div>
+    </div>
+    <div class="zone">
+      <div class="zone-head"><h2>寫字判定</h2></div>
+      <div class="set-rows">
+        <div class="set-row"><span class="set-name">寬鬆度</span>
+          <div class="set-opts levels"><button type="button" class="lv" data-lv="loose">寬鬆</button><button type="button" class="lv" data-lv="normal">一般</button><button type="button" class="lv" data-lv="strict">嚴格</button></div></div>
+      </div>
+      <p class="sheet-note">寬鬆、一般：只看字像不像，連筆、筆畫數不同都沒關係。嚴格：筆畫數、筆順也要對。</p>
+    </div>
+    <div class="zone">
+      <div class="zone-head"><h2>備份</h2></div>
+      <p class="sheet-note">紀錄只存在這台裝置。換 iPad 或清除 Safari 資料前，先下載備份檔；到新的裝置再選「從備份還原」。</p>
+      <div class="nav left">
+        <button class="btn" type="button" id="btnExport">下載備份檔</button>
+        <label class="btn" for="importFile">從備份還原</label>
+        <input type="file" id="importFile" accept=".json,application/json" hidden>
+      </div>
+    </div>
+    <div class="zone zone-danger">
+      <div class="zone-head"><h2>清除紀錄</h2></div>
+      <div class="dz-item">
+        <div class="dz-text"><b>只清空還不熟的字</b><p>考圈詞寫錯、還沒過關的字（首頁「還不熟的字」那一張）。清空後首頁不會再出現，其他紀錄都不動。</p></div>
+        <button class="btn danger" type="button" id="btnClearWrong">清空還不熟的字</button>
+      </div>
+      <div class="dz-item">
+        <div class="dz-text"><b>全部重新開始</b><p>所有課的練習進度、圈詞考卷、測驗、還不熟的字、日曆通通清掉。老師補充和自己加的字詞會留著。</p></div>
+        <button class="btn danger" type="button" id="btnReset">清除所有紀錄</button>
+      </div>
+      <p class="sheet-note">只想清某一課：到「每一課」點那一課，最下面有「清除這一課的紀錄」。</p>
+    </div>
+    <p class="foot-note">筆順依教育部《常用國字標準字體筆順》，注音、部首依教育部《重編國語辭典》。進度只存在這台 iPad 上。</p>
+  </div>
+</section>
+
+<!-- 單課紀錄 -->
+<div class="sheet" id="lessonRec" hidden>
+  <div class="sheet-card lr-card">
+    <button class="sheet-x" type="button" id="btnLrClose" aria-label="關閉"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+    <h2 id="lrTitle"></h2>
+    <div class="lr-stats" id="lrStats"></div>
+    <h3 class="sub-label">圈詞</h3>
+    <div class="test-list" id="lrTests"></div>
+    <h3 class="sub-label">小測驗</h3>
+    <div class="test-list" id="lrQuiz"></div>
+    <h3 class="sub-label">老師補充<small>成語、圈詞，可以修改或刪除</small></h3>
+    <div class="lr-extras" id="lrExtras"></div>
+    <button class="btn sm ghost lr-add" type="button" id="btnLrAdd">＋ 新增一組到這一課</button>
+    <div class="lr-danger">
+      <p class="sheet-note">清除這一課寫的紀錄：練習寫會、圈詞考卷、小測驗，還有「還不熟的字」裡這一課的字。老師補充的成語、圈詞會留著。</p>
+      <button class="btn danger" type="button" id="btnLrClear">清除這一課的紀錄</button>
+    </div>
+  </div>
+</div>
+
+<!-- 小測驗 -->
+<section id="quiz" class="screen" hidden>
+  <header class="topbar">
+    <button class="btn back" type="button" id="btnQuizBack">‹ 先不考了</button>
+    <div class="pager"><span id="qIdx"></span></div>
+    <h1 class="lesson-title" id="qTitle" hidden>小測驗成績</h1>
+    <span class="kind-tag" id="qKind"></span>
+  </header>
+  <div class="progress-dots" id="quizDots"></div>
+  <div class="quiz-body">
+    <p class="quiz-q" id="quizQ"></p>
+    <div class="quiz-main" id="quizMain"></div>
+    <div class="quiz-opts" id="quizOpts"></div>
+    <p class="hint" id="quizHint"></p>
+    <div class="q-nav" id="quizNav"><button class="btn" type="button" id="btnQuizPrev">‹ 上一題</button><button class="btn primary" type="button" id="btnQuizNext">下一題 ›</button></div>
+  </div>
+</section>
+
+<div class="sheet" id="quizSetup" hidden>
+  <div class="sheet-card">
+    <button class="sheet-x" type="button" id="btnQuizCancel" aria-label="關閉"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+    <h2 id="quizSetupTitle">小測驗</h2>
+    <p class="sheet-sub" id="quizSetupSub"></p>
+    <h3 class="sheet-sec">要考哪些？<small>可以選好幾個</small></h3>
+    <div class="kind-chips" id="quizKinds">
+      <button type="button" class="chip" data-q="rad"><b>選部首</b><small>這個字是什麼部</small></button>
+      <button type="button" class="chip" data-q="same"><b>找同部首</b><small>哪個字同一部</small></button>
+      <button type="button" class="chip" data-q="pick"><b>哪個字對</b><small>同音字、形近字</small></button>
+    </div>
+    <div class="nav">
+      <button class="btn primary big" type="button" id="btnQuizGo">開始 ›</button>
+    </div>
+  </div>
+</div>
+
+<!-- 聽寫設定 -->
+<div class="sheet" id="mixSetup" hidden>
+  <div class="sheet-card">
+    <button class="sheet-x" type="button" id="btnMixCancel" aria-label="關閉"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+    <h2>合併考</h2>
+    <p class="sheet-sub">期中、期末前，選幾課一起考</p>
+    <h3 class="sheet-sec">要考哪幾課？<small>可以選好幾課，每一課照課本順序，一個字考一次</small></h3>
+    <div class="mk-kinds" id="mixLessons"></div>
+    <div class="opt-list opt-sw">
+      <label class="opt-row"><b>成語只寫本課的字<small>其他字直接印好</small></b><input type="checkbox" class="switch" id="optMixIdk"></label>
+      <label class="opt-row"><b>考完接著考部首</b><input type="checkbox" class="switch" id="optMixRad"></label>
+    </div>
+    <div class="nav">
+      <button class="btn primary big" type="button" id="btnMixGo">請選要考的課</button>
+    </div>
+  </div>
+</div>
+<div class="sheet" id="dictSetup" hidden>
+  <div class="sheet-card">
+    <button class="sheet-x" type="button" id="btnSetupCancel" aria-label="關閉"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+    <h2 id="setupTitle">考圈詞</h2>
+    <p class="sheet-sub" id="setupSub"></p>
+    <div id="tmodeWrap">
+      <h3 class="sheet-sec">怎麼考？</h3>
+      <div class="seg2" id="tmodeChips" role="radiogroup">
+        <button type="button" class="chip" data-tm="mock"><b>學校隨堂考</b><small>跟學校考卷一樣</small></button>
+        <button type="button" class="chip" data-tm="all"><b>全部寫寫看</b><small>自己選要考哪些</small></button>
+      </div>
+    </div>
+    <div id="mockWrap">
+      <h3 class="sheet-sec">這次會考<small>照課本順序，一個字考一次</small></h3>
+      <div class="mk-kinds" id="mockKinds"></div>
+    </div>
+    <div id="kindWrap">
+      <h3 class="sheet-sec kind-h">要考哪些？<small>可以選好幾個</small><span class="cnt-l">考</span><span class="cnt" id="cntSeg" role="group" aria-label="考幾題"><button type="button" data-n="0">全部</button><button type="button" data-n="20">20 題</button><button type="button" data-n="10">10 題</button></span></h3>
+      <div class="pill-chips" id="kindChips">
+        <button type="button" class="chip" data-kind="char"><b>單字</b><small></small></button>
+        <button type="button" class="chip" data-kind="word"><b>課本語詞</b><small></small></button>
+        <button type="button" class="chip" data-kind="circle"><b>老師圈詞</b><small></small></button>
+        <button type="button" class="chip" data-kind="idiom"><b>成語</b><small></small></button>
+        <button type="button" class="chip" data-kind="more"><b>造詞</b><small></small></button>
+      </div>
+    </div>
+    <div class="opt-list opt-sw">
+      <label class="opt-row"><b>每題自動唸出來</b><input type="checkbox" class="switch" id="optSpeak" checked></label>
+      <label class="opt-row" id="optIdkRow"><b>成語只寫本課的字<small>其他字直接印好</small></b><input type="checkbox" class="switch" id="optIdk"></label>
+      <label class="opt-row"><b>考完接著考部首</b><input type="checkbox" class="switch" id="optRad"></label>
+    </div>
+    <div class="nav">
+      <button class="btn primary big" type="button" id="btnSetupGo">開始考 ›</button>
+    </div>
+  </div>
+</div>
+
+<!-- 語詞卡 -->
+<div class="sheet" id="wordCard" hidden>
+  <div class="sheet-card word-card">
+    <div class="wcard-word" id="wcWord" hidden></div>
+    <div class="wc-big" id="wcBig"></div>
+    <p class="wc-tip">點一下字，看怎麼寫</p>
+    <dl class="wcard-body">
+      <div id="wcMeanRow"><dt>解釋</dt><dd id="wcMean"></dd></div>
+      <div id="wcExRow"><dt>例句</dt><dd id="wcEx"></dd></div>
+    </dl>
+    <div class="nav">
+      <button class="btn tool" type="button" id="wcSpeak" aria-label="唸給我聽"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4.5 9.5v5h3.5l4.5 3.8V5.7L8 9.5z"/><path d="M15.5 9a4.2 4.2 0 0 1 0 6"/><path d="M18 6.5a7.8 7.8 0 0 1 0 11"/></svg></button>
+    </div>
+  </div>
+</div>
+
+<!-- 新增／編輯補充清單 -->
+<div class="sheet" id="editor" hidden>
+  <form class="sheet-card" id="editorForm">
+    <h2 id="editorTitle">新增一組補充</h2>
+    <label for="edName">名稱</label>
+    <input id="edName" type="text" placeholder="例：第三課 圈詞" required>
+    <label for="edLesson">放在哪一課</label>
+    <select id="edLesson"></select>
+    <label for="edKind">這組是</label>
+    <select id="edKind"><option value="">自動分（四個字以上算成語）</option><option value="circle">老師圈詞（幾個字都算圈詞）</option></select>
+    <label for="edItems">要練的字、語詞或成語</label>
+    <textarea id="edItems" rows="6" placeholder="用空白、逗號或換行隔開&#10;例：熱鬧 手舞足蹈 暢快&#10;要加解釋、例句就一行一個，用冒號隔開：&#10;按部就班：依照步驟進行：做事情按部就班進行"></textarea>
+    <p class="sheet-note">注音和部首會自動查教育部辭典（需要網路）。四個字的會歸成「成語」。有例句的，考圈詞時會出現在題目上。</p>
+    <div class="nav">
+      <button class="btn danger" type="button" id="btnDelList" hidden>刪除這組</button>
+      <span class="spacer"></span>
+      <button class="btn primary" type="submit" id="btnEdSave">儲存</button>
+    </div>
+    <div class="confirm" id="delConfirm" hidden>
+      <span>確定刪除？</span>
+      <button class="btn danger" type="button" id="btnDelYes">刪除</button>
+      <button class="btn" type="button" id="btnDelNo">不要</button>
+    </div>
+  </form>
+</div>
+
+<div class="toast" id="toast" hidden></div>
+
+<script src="lib/hanzi-writer.min.js"></script>
+<script src="data/lessons.js?v=49"></script>
+<script src="data/strokes.js?v=49"></script>
+<script src="data/zhuyin.js?v=49"></script>
+<script src="data/extras.js?v=49"></script>
+<script src="data/confusables.js?v=49"></script>
+<script src="data/optzy.js?v=49"></script>
+<script src="data/radicals.js?v=49"></script>
+<script src="judge.js?v=49"></script>
+<script src="app.js?v=49"></script>
+</body>
+</html>
