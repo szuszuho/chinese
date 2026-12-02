@@ -2233,3 +2233,8 @@ button .arr.r { margin: 0 -.3em 0 .1em; }
 #mixSetup .opt-sw .switch::after { width: 18px; height: 18px; }
 #mixSetup .opt-sw .switch:checked { background: color-mix(in srgb, var(--grid) 75%, #3a2a1c); }
 #mixSetup .opt-sw .switch:checked::after { transform: translateX(18px); }
+
+/* v50 考完的大章：三個字的「有進步」字小一點 */
+.result-stamp.s3 { letter-spacing: 0; }
+#review .result-stamp.small.s3, #quiz .result-stamp.small.s3 { font-size: 21px; }
+@media (max-width: 600px) { #review .result-stamp.small.s3, #quiz .result-stamp.small.s3 { font-size: 16px; } }

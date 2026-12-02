@@ -1071,10 +1071,9 @@
     dict.done = true; clearDraft();
     var all = [].concat.apply([], dict.results.map(function (r) { return r.chars; })).filter(function (c) { return !c.skip && !c.dup; });
     var ok = all.filter(function (c) { return c.ok; }).length, pct = all.length ? ok / all.length : 0;
-    var grade = gradeOf(pct);
-    $('resultStamp').textContent = grade;
     saveTest({ id: 't' + Date.now(), t: Date.now(), lesson: cur.lesson.id, name: cur.lesson.custom ? cur.lesson.name : cur.lesson.no + ' ' + cur.lesson.name, way: 'step',
       items: dict.results.map(function (r) { return { w: r.item, chars: r.chars.map(function (c) { var o = { c: c.ch, ok: c.ok }; if (c.skip) o.skip = true; if (c.dup) o.dup = true; return o; }) }; }) });
+    $('resultStamp').textContent = testStamp(store.tests[0]);
     var wrong = dict.results.filter(function (r) { return !r.ok; });
     $('resultText').textContent = '寫對 ' + ok + ' / ' + all.length + ' 個字' + (wrong.length ? '，紅色的再多練幾次' : '，全對！');
     var rl = $('resultList'); rl.innerHTML = '';
@@ -1492,7 +1491,7 @@
   }
   function renderReview() {
     var rec = reviewRec, sc = recScore(rec);
-    $('reviewStamp').textContent = gradeOf(sc.pct);
+    $('reviewStamp').textContent = testStamp(rec); $('reviewStamp').classList.toggle('s3', $('reviewStamp').textContent.length > 2);
     var rr = rec.rad;
     $('reviewScore').innerHTML = '<span>圈詞<b>' + sc.ok + '</b><i>/ ' + sc.n + ' 字</i></span>' + (rr ? '<span class="bar"></span><span>部首<b>' + rr.ok + '</b><i>/ ' + rr.n + ' 題</i></span>' : '');
     var bl = reviewFrom === 'report' ? '學習紀錄' : reviewFrom === 'papers' ? '考卷夾' : (function () { var id = reviewFrom === 'lesson' ? reviewLesson : cur.lesson && cur.lesson.id, l = id && findLesson(id); return l ? (l.custom ? l.name : l.no) : '考卷夾'; })();
@@ -1754,6 +1753,9 @@
   }
   // 考卷列：大章（超棒／很棒／有進步／完成）＋考什麼＋考了哪些＋再看看
   function stampF(pct, prev) { return pct >= 0.9 ? '超棒' : pct >= 0.7 ? '很棒' : prev != null && pct > prev ? '有進步' : '完成'; }
+  function prevOf(list, r) { var same = list.filter(function (x) { return x.lesson === r.lesson; }), i = same.indexOf(r); return i < 0 ? same[0] : same[i + 1]; }
+  function testStamp(r) { var pv = prevOf(store.tests, r); return stampF(recScore(r).pct, pv ? recScore(pv).pct : null); }
+  function quizStamp(r) { var pv = prevOf(store.qlog, r); return stampF(r.ok / r.n, pv ? pv.ok / pv.n : null); }
   function againHtml(list) {
     if (!list.length) return '<span class="again">全對！</span>';
     var h = '<span class="again">還不熟：';
@@ -2135,12 +2137,13 @@
     if (quizSt.i < quizSt.qs.length - 1) { quizSt.i++; renderQuiz(); return; }
     var ok = quizSt.res.filter(Boolean).length, n = quizSt.qs.length, pct = ok / n;
     saveQuiz();
+    var qst = store.qlog[0] ? quizStamp(store.qlog[0]) : stampF(pct, null);
     if (quizReturn) { backToReview(); return; }
     $('qIdx').hidden = true; $('qTitle').hidden = false; $('qKind').textContent = ''; $('quiz').classList.add('qe');
     var l = cur.lesson; $('btnQuizBack').textContent = '‹ ' + (l.custom ? l.name : l.no);
     $('quizQ').textContent = '';
     $('quizOpts').innerHTML = ''; $('quizHint').textContent = ''; $('quizNav').hidden = true;
-    $('quizMain').innerHTML = '<div class="quiz-end"><div class="review-head"><div class="result-stamp small">' + gradeOf(pct) + '</div><div class="review-sum"><p class="review-score sl"><span>答對<b>' + ok + '</b><i>/ ' + n + ' 題</i></span></p></div></div>' +
+    $('quizMain').innerHTML = '<div class="quiz-end"><div class="review-head"><div class="result-stamp small' + (qst.length > 2 ? ' s3' : '') + '">' + qst + '</div><div class="review-sum"><p class="review-score sl"><span>答對<b>' + ok + '</b><i>/ ' + n + ' 題</i></span></p></div></div>' +
       '<div class="qr">' + qcardGroups(quizItems(quizSt)) + '</div>' +
       '<div class="nav"><button class="btn" type="button" id="qAgain">再考一次</button><button class="btn primary" type="button" id="qDone">完成</button></div></div>';
     window.scrollTo(0, 0);
