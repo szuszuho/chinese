@@ -35,6 +35,12 @@
     store.lists.forEach(function (x) { x.items = x.items.map(function (w) { return RENAME[w] || w; }); });
     store.fix32 = true; save();
   })();
+  (function () {
+    if (store.fix33) return;
+    var RENAME = { '誤會嗎': '誤會' };
+    store.lists.forEach(function (x) { x.items = x.items.map(function (w) { return RENAME[w] || w; }); });
+    store.fix33 = true; save();
+  })();
   function cssVar(n) { return getComputedStyle(document.documentElement).getPropertyValue(n).trim(); }
   // 顏色主題
   var THEMES = ['milk', 'blue'];

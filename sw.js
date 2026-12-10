@@ -1,5 +1,5 @@
 // 離線快取：App 本體先存起來，沒網路也能練習
-var V = 'szp-v51';
+var V = 'szp-v52';
 var FILES = ['./', 'index.html', 'style.css', 'app.js', 'judge.js', 'lib/hanzi-writer.min.js', 'data/confusables.js', 'data/optzy.js', 'data/extras.js', 'data/lessons.js', 'data/radicals.js', 'data/strokes.js', 'data/zhuyin.js', 'manifest.webmanifest', 'icon-180.png', 'icon-192.png'];
 self.addEventListener('install', function (e) {
   e.waitUntil(caches.open(V).then(function (c) { return c.addAll(FILES); }).then(function () { return self.skipWaiting(); }));
