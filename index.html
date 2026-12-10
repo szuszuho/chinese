@@ -14,7 +14,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=LXGW+WenKai+TC:wght@400;700&display=swap">
-<link rel="stylesheet" href="style.css?v=53">
+<link rel="stylesheet" href="style.css?v=54">
 </head>
 <body>
 
@@ -47,7 +47,7 @@
   <div id="wrongGrid" hidden></div>
 
   <div class="zone mybook">
-    <div class="zone-head"><h2>我的課本</h2><span class="zone-sub" id="bookCount" hidden></span><button class="zone-link" id="btnAddList" type="button">＋ 自己加一組</button></div>
+    <div class="zone-head"><h2>我的課本</h2><span class="zone-sub" id="bookCount" hidden></span><button class="zone-link" id="btnExamHome" type="button">評量卷 ›</button><button class="zone-link" id="btnAddList" type="button">＋ 自己加一組</button></div>
     <div class="lesson-grid" id="lessonGrid"></div>
   </div>
 
@@ -107,9 +107,14 @@
     <span></span>
   </header>
   <div class="lesson-acts3 papers-acts">
+    <button class="act3" type="button" id="btnExam"><span class="a3-ic"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3.5h9L19 7v13.5H6z"/><path d="M15 3.5V7h4"/><path d="M9 12h6M9 15.5h6"/></svg></span><b>評量卷</b><small>選課別組一張完整卷子，交卷才對答案</small></button>
     <button class="act3" type="button" id="btnMix"><span class="a3-ic"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5.5 7h10v13.5h-10z"/><path d="M8.5 4H18.5v13"/><path d="M8.3 14l1.8 1.8 3.4-3.6"/></svg></span><b>合併考</b><small>期中、期末前，選幾課一起考</small></button>
   </div>
   <div class="pill-chips" id="papersFilter"></div>
+  <div class="zone">
+    <div class="zone-head"><h2>評量卷</h2><span class="zone-sub">點一張看答案、訂正</span></div>
+    <div class="test-list" id="papersExam"></div>
+  </div>
   <div class="zone">
     <div class="zone-head"><h2>圈詞</h2><span class="zone-sub">點一張看答案、訂正</span></div>
     <div class="test-list" id="papersList"></div>
@@ -332,6 +337,10 @@
 
   <div class="rep-pane" data-pane="tests" hidden>
     <div class="zone">
+      <div class="zone-head"><h2>評量卷</h2></div>
+      <div class="test-list" id="repExams"></div>
+    </div>
+    <div class="zone">
       <div class="zone-head"><h2>圈詞</h2><span class="zone-sub">點一張看考卷、改對錯</span></div>
       <div class="test-list" id="repTests"></div>
     </div>
@@ -535,17 +544,76 @@
   </form>
 </div>
 
+<!-- 評量卷 -->
+<section id="exam" class="screen" hidden>
+  <header class="topbar">
+    <button class="btn back" type="button" id="btnExamBack">‹ 先不考了</button>
+    <div class="pager"><span id="examIdx"></span></div>
+    <span class="kind-tag" id="examSec"></span>
+  </header>
+  <div class="exam-head">
+    <h1 id="examTitle"></h1>
+    <span class="exam-clock" id="examClock"></span>
+  </div>
+  <div class="progress-dots clickable" id="examDots"></div>
+  <div class="exam-body" id="examMain"></div>
+  <div class="q-nav exam-nav">
+    <button class="btn" type="button" id="btnExamPrev">‹ 上一題</button>
+    <button class="btn primary" type="button" id="btnExamNext">下一題 ›</button>
+  </div>
+</section>
+
+<!-- 評量卷對答案 -->
+<section id="examReview" class="screen" hidden>
+  <header class="topbar">
+    <button class="btn back" type="button" id="btnExamReviewBack">‹ 考卷夾</button>
+    <h1 class="lesson-title" id="examReviewTitle">評量卷</h1>
+    <span></span>
+  </header>
+  <div class="review-head">
+    <div class="result-stamp small" id="examReviewStamp"></div>
+    <div class="review-sum">
+      <p class="review-score sl" id="examReviewScore"></p>
+      <p class="rs-note">造句由家長批改；手寫判錯了可以點那個字改對錯</p>
+    </div>
+  </div>
+  <div id="examReviewList"></div>
+  <div class="paper-bar review-bar">
+    <div class="rb-main">
+      <button class="btn" type="button" id="btnExamAgain">再考一張</button>
+      <button class="btn primary" type="button" id="btnExamFix">訂正錯字 ›</button>
+    </div>
+  </div>
+</section>
+
+<div class="sheet" id="examSetup" hidden>
+  <div class="sheet-card">
+    <button class="sheet-x" type="button" id="btnExamCancel" aria-label="關閉"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+    <h2>評量卷</h2>
+    <p class="sheet-sub" id="examSetupSub"></p>
+    <h3 class="sheet-sec">要考哪幾課？<small>可以選好幾課</small></h3>
+    <div class="mk-kinds" id="examLessons"></div>
+    <h3 class="sheet-sec">考多久？</h3>
+    <div class="kind-chips" id="examPresets"></div>
+    <p class="sheet-note">題型：看注音寫國字、寫注音、改錯字、選詞與詞義、部首與造詞、破音字、閱讀理解、造句。交卷才對答案，錯字會進「還不熟的字」。</p>
+    <div class="nav">
+      <button class="btn" type="button" id="btnExamResume" hidden>繼續上次的評量卷 ›</button>
+      <button class="btn primary big" type="button" id="btnExamGo">開始考 ›</button>
+    </div>
+  </div>
+</div>
+
 <div class="toast" id="toast" hidden></div>
 
 <script src="lib/hanzi-writer.min.js"></script>
-<script src="data/lessons.js?v=53"></script>
-<script src="data/strokes.js?v=53"></script>
-<script src="data/zhuyin.js?v=53"></script>
-<script src="data/extras.js?v=53"></script>
-<script src="data/confusables.js?v=53"></script>
-<script src="data/optzy.js?v=53"></script>
-<script src="data/radicals.js?v=53"></script>
-<script src="judge.js?v=53"></script>
-<script src="app.js?v=53"></script>
+<script src="data/lessons.js?v=54"></script>
+<script src="data/strokes.js?v=54"></script>
+<script src="data/zhuyin.js?v=54"></script>
+<script src="data/extras.js?v=54"></script>
+<script src="data/confusables.js?v=54"></script>
+<script src="data/optzy.js?v=54"></script>
+<script src="data/radicals.js?v=54"></script>
+<script src="judge.js?v=54"></script>
+<script src="app.js?v=54"></script>
 </body>
 </html>

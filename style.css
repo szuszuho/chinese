@@ -2238,3 +2238,53 @@ button .arr.r { margin: 0 -.3em 0 .1em; }
 .result-stamp.s3 { letter-spacing: 0; }
 #review .result-stamp.small.s3, #quiz .result-stamp.small.s3 { font-size: 21px; }
 @media (max-width: 600px) { #review .result-stamp.small.s3, #quiz .result-stamp.small.s3 { font-size: 16px; } }
+
+/* ---- 評量卷 ---- */
+.papers-acts { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+@media (max-width: 700px) { .papers-acts { grid-template-columns: 1fr; } }
+#examPresets { grid-template-columns: repeat(3, 1fr); }
+.exam-head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; margin: 4px 0 8px; }
+.exam-head h1 { font-size: 24px; }
+.exam-clock { font-variant-numeric: tabular-nums; font-weight: 700; color: var(--ink-soft); white-space: nowrap; }
+.exam-clock.low { color: var(--stamp); }
+.exam-body { max-width: 860px; margin: 18px auto 0; display: grid; gap: 16px; justify-items: center; }
+.exam-prompt { margin: 0; font-family: var(--font-kai); font-size: clamp(24px, 4.5vw, 34px); line-height: 1.55; text-align: center; text-wrap: balance; }
+.exam-sub { margin: 0; color: var(--ink-soft); font-size: 17px; text-align: center; }
+.exam-display { margin: 0; font-family: var(--font-kai); font-size: clamp(26px, 5vw, 40px); line-height: 1.6; text-align: center; }
+.exam-display.small { font-size: 24px; text-align: left; }
+.exam-mark { color: var(--stamp); border: 2px solid var(--stamp); border-radius: 50%; padding: 0 .08em; }
+.exam-boxes { width: 100%; }
+.exam-tools { display: flex; gap: 10px; justify-content: center; }
+.exam-opts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; width: min(680px, 100%); }
+.exam-opts.long { grid-template-columns: 1fr; }
+.exam-opt { font: inherit; font-family: var(--font-kai); font-size: 26px; color: var(--ink); background: var(--card); border: 2px solid var(--line); border-radius: var(--r); padding: 16px 18px; cursor: pointer; text-align: center; line-height: 1.45; }
+.exam-opts.long .exam-opt { font-size: 22px; text-align: left; }
+.exam-opt:active { transform: scale(.98); }
+.exam-opt.on { border-color: var(--accent); background: var(--accent-soft); box-shadow: inset 0 0 0 1px var(--accent); }
+.exam-text { width: min(680px, 100%); font: inherit; font-family: var(--font-kai); font-size: 26px; line-height: 1.6; color: var(--ink); background: var(--card); border: 2px solid var(--line); border-radius: var(--r); padding: 16px 18px; resize: vertical; }
+.exam-nav { max-width: 860px; margin: 26px auto 0; }
+.exam-sec-h { margin: 26px 0 10px; font-family: var(--font-kai); font-size: 22px; }
+.exam-card { background: var(--card); border: 1.5px solid var(--line); border-radius: var(--r); padding: 16px 18px; margin-bottom: 12px; display: grid; gap: 10px; }
+.exam-card.miss { border-color: var(--stamp-soft); }
+.exam-card.pending { border-color: var(--gold); }
+.exam-card-head { display: flex; justify-content: space-between; gap: 14px; align-items: baseline; }
+.exam-card-head b { font-family: var(--font-kai); font-weight: 400; font-size: 22px; line-height: 1.5; }
+.exam-pts { white-space: nowrap; font-weight: 700; color: var(--ink-soft); }
+.exam-card.ok .exam-pts { color: var(--ok); }
+.exam-card.miss .exam-pts { color: var(--stamp); }
+.exam-ans, .exam-mine { margin: 0; font-family: var(--font-kai); font-size: 22px; line-height: 1.55; }
+.exam-note { margin: 0; color: var(--ink-soft); font-size: 16px; line-height: 1.55; }
+.exam-pending { margin-left: 14px; color: var(--stamp); font-size: 16px; font-weight: 600; }
+.exam-grade { display: flex; gap: 10px; }
+.exam-char { font: inherit; background: none; border: 0; cursor: pointer; display: inline-grid; justify-items: center; gap: 2px; padding: 4px; color: var(--ink); vertical-align: top; }
+.exam-char-box { position: relative; width: 76px; height: 76px; border: 1.5px solid var(--line); border-radius: 10px; background: var(--paper); display: grid; place-items: center; }
+.exam-char-box .ink-svg { width: 100%; height: 100%; }
+.exam-char-mark { position: absolute; right: 4px; top: 2px; font-weight: 700; }
+.exam-char.ok .exam-char-mark { color: var(--ok); }
+.exam-char.miss .exam-char-mark { color: var(--stamp); }
+.exam-char-ans { font-family: var(--font-kai); font-size: 24px; line-height: 1.1; }
+@media (max-width: 700px) {
+  .exam-opts { grid-template-columns: 1fr; }
+  .exam-opt { font-size: 23px; padding: 14px; }
+  #examPresets { grid-template-columns: 1fr; }
+}

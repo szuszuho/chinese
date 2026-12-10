@@ -4,10 +4,10 @@
 
   // ---------- 儲存 ----------
   var KEY = 'szp-v1';
-  var store = { progress: {}, lists: [], best: {}, wrong: {}, tests: [], days: {}, quiz: {}, qlog: [], seeded: [], prac: {}, builtinBase: {} };
+  var store = { progress: {}, lists: [], best: {}, wrong: {}, tests: [], days: {}, quiz: {}, qlog: [], seeded: [], prac: {}, builtinBase: {}, exams: [] };
   try {
     var saved = JSON.parse(localStorage.getItem(KEY) || 'null');
-    if (saved) { store.progress = saved.progress || {}; store.lists = saved.lists || []; store.best = saved.best || {}; store.wrong = saved.wrong || {}; store.tests = saved.tests || []; store.days = saved.days || {}; store.quiz = saved.quiz || {}; store.qlog = saved.qlog || []; store.seeded = saved.seeded || []; store.prac = saved.prac || {}; store.builtinBase = saved.builtinBase || {}; store.since = saved.since; store.lastBackup = saved.lastBackup; }
+    if (saved) { store.progress = saved.progress || {}; store.lists = saved.lists || []; store.best = saved.best || {}; store.wrong = saved.wrong || {}; store.tests = saved.tests || []; store.days = saved.days || {}; store.quiz = saved.quiz || {}; store.qlog = saved.qlog || []; store.seeded = saved.seeded || []; store.prac = saved.prac || {}; store.builtinBase = saved.builtinBase || {}; store.exams = saved.exams || []; store.since = saved.since; store.lastBackup = saved.lastBackup; }
   } catch (e) { /* 沒有儲存空間也能用 */ }
   function save() { try { localStorage.setItem(KEY, JSON.stringify(store)); } catch (e) {} }
   function lsGet(k, d) { try { var v = localStorage.getItem(k); return v === null ? d : v; } catch (e) { return d; } }
@@ -329,7 +329,7 @@
   }
 
   // ---------- 畫面切換 ----------
-  var screens = ['papers', 'home', 'lesson', 'practice', 'dictation', 'paper', 'review', 'report', 'quiz'];
+  var screens = ['papers', 'home', 'lesson', 'practice', 'dictation', 'paper', 'review', 'report', 'quiz', 'exam', 'examReview'];
   function show(id) { screens.forEach(function (s) { $(s).hidden = s !== id; }); window.scrollTo(0, 0); }
   function toast(msg) {
     var t = $('toast'); t.textContent = msg; t.hidden = false;
@@ -797,7 +797,7 @@
     if (p < pracRun.list.length - 1) openPractice(pracRun.list[p + 1], true);
     else showPracDone();
   });
-  $('btnPracticeBack').addEventListener('click', function () { stopWriter(writer); if (fix) { var rec = fix.rec; fix = null; $('practice').classList.remove('fixing'); openReview(rec); return; } openLesson(cur.lesson.id); });
+  $('btnPracticeBack').addEventListener('click', function () { stopWriter(writer); if (fix) { var rec = fix.rec; fix = null; $('practice').classList.remove('fixing'); if (rec.exam) openExamReview(rec.exam); else openReview(rec); return; } openLesson(cur.lesson.id); });
   document.querySelectorAll('#gridSeg button').forEach(function (b) { b.addEventListener('click', function () { gridMi = b.dataset.g === 'mi'; lsSet('szp-grid', gridMi ? 'mi' : 'tian'); applyGrid(); }); });
 
   var rt;
@@ -1719,6 +1719,8 @@
     // 考試紀錄
     var tl = $('repTests'); tl.innerHTML = store.tests.length ? '' : '<p class="empty">還沒有考卷紀錄</p>';
     store.tests.forEach(function (r) { tl.appendChild(testRow(r)); });
+    var el2 = $('repExams'); el2.innerHTML = (store.exams || []).length ? '' : '<p class="empty">還沒有評量卷紀錄</p>';
+    (store.exams || []).forEach(function (r) { el2.appendChild(examRow(r, 'report')); });
     var ql = $('repQuizLog'); ql.innerHTML = store.qlog.length ? '' : '<p class="empty">還沒有小測驗紀錄</p>';
     store.qlog.slice(0, 30).forEach(function (r) { ql.appendChild(quizRow(r)); });
     setRepTab(repTab);
@@ -1738,6 +1740,9 @@
     var tl = $('papersList'), list = store.tests.filter(function (r) { return papersFilter === 'all' || r.lesson === papersFilter; });
     tl.innerHTML = list.length ? '' : '<p class="empty">還沒有考卷。到每一課按「考圈詞」，或上面的「合併考」</p>';
     list.forEach(function (r) { tl.appendChild(testRow(r, 'papers')); });
+    var el = $('papersExam'), exams = store.exams || [];
+    el.innerHTML = exams.length ? '' : '<p class="empty">還沒有評量卷。按上面的「評量卷」組一張吧</p>';
+    exams.forEach(function (r) { el.appendChild(examRow(r, 'papers')); });
     var ql = $('papersQuiz'), qs = store.qlog.filter(function (r) { return papersFilter === 'all' || r.lesson === papersFilter; }).slice(0, 30);
     ql.innerHTML = qs.length ? '' : '<p class="empty">還沒有小測驗紀錄</p>';
     qs.forEach(function (r) { ql.appendChild(quizRow(r, 'papers')); });
@@ -2005,7 +2010,7 @@
     }
     resetArm = 0;
     ['progress', 'best', 'wrong', 'days', 'quiz'].forEach(function (k) { store[k] = {}; });
-    store.tests = []; store.qlog = []; store.since = Date.now();
+    store.tests = []; store.qlog = []; store.exams = []; store.since = Date.now();
     save();
     b.textContent = '清除所有紀錄'; b.classList.remove('armed');
     toast('紀錄清除了，重新開始！');
@@ -2019,7 +2024,7 @@
       if (!d || d.app !== 'shengzi-practice' || !d.store) throw 0;
       confirmBox('要從備份還原嗎？', '會用備份檔蓋掉這台 iPad 現在的進度。', '取消', '還原', function () {
         var s = d.store;
-        ['progress', 'lists', 'best', 'wrong', 'tests', 'days', 'quiz', 'qlog', 'seeded', 'builtinBase'].forEach(function (k) { store[k] = s[k] || (k === 'lists' || k === 'tests' || k === 'qlog' || k === 'seeded' ? [] : {}); });
+        ['progress', 'lists', 'best', 'wrong', 'tests', 'days', 'quiz', 'qlog', 'seeded', 'builtinBase', 'exams'].forEach(function (k) { store[k] = s[k] || (k === 'lists' || k === 'tests' || k === 'qlog' || k === 'seeded' ? [] : {}); });
         seedExtras();
         Object.keys(d.prefs || {}).forEach(function (k) { if (d.prefs[k]) lsSet('szp-' + k, d.prefs[k]); });
         save(); toast('已還原備份'); openReport();
@@ -2228,6 +2233,565 @@
   document.querySelectorAll('.th2').forEach(function (b) { b.addEventListener('click', function () { setTheme(b.dataset.th); renderHome(); }); });
   setTheme(lsGet('szp-theme', 'milk'));
 
+  // ---------- 評量卷：選課別組一張完整卷子，交卷才對答案 ----------
+  var EXAM_PRESETS = [
+    { n: 15, min: 10, name: '小考', sub: '15 題・約 10 分鐘' },
+    { n: 25, min: 20, name: '標準卷', sub: '25 題・約 20 分鐘' },
+    { n: 40, min: 40, name: '期末模擬', sub: '40 題・約 40 分鐘' }
+  ];
+  var EXAM_SEC = {
+    write: '一、看注音寫國字', zhuyin: '二、看國字寫注音', fix: '三、改錯字',
+    choose: '四、選詞與詞義', radical: '五、部首與造詞', poly: '六、破音字',
+    reading: '七、閱讀理解', sentence: '八、照樣寫句子・造句'
+  };
+  var examPick = JSON.parse(lsGet('szp-exam-lessons', '["n3a-07","n3a-08","n3a-09","n3a-10"]'));
+  var examPreset = +lsGet('szp-exam-preset', '1') || 0;
+  var exam = null, examTimer = null, examRec = null, examFrom = 'papers';
+
+  function examLessons() { return bookLessons().filter(function (l) { return examPick.indexOf(l.id) >= 0; }); }
+  function examPool(ls) {
+    var words = [], idioms = [], chars = [];
+    ls.forEach(function (l) {
+      l.chars.forEach(function (c) { if (chars.indexOf(c) < 0) chars.push(c); });
+      var p = poolByKind(l);
+      p.word.concat(p.circle, p.more).forEach(function (w) {
+        if (chs(w).length > 1 && !words.some(function (x) { return x.w === w; })) words.push({ w: w, lesson: l });
+      });
+      p.idiom.forEach(function (w) {
+        var note = (l.notes || {})[w] || {};
+        if (!idioms.some(function (x) { return x.w === w; })) idioms.push({ w: w, lesson: l, mean: note.mean || '', ex: note.ex || '' });
+      });
+    });
+    return { words: words, idioms: idioms, chars: chars };
+  }
+  function takeSome(arr, n, used, keyFn) {
+    var out = [];
+    shuffle(arr).forEach(function (x) {
+      var k = keyFn ? keyFn(x) : x;
+      if (out.length < n && !used[k]) { used[k] = 1; out.push(x); }
+    });
+    return out;
+  }
+  function mutateZy(zs) {
+    var tones = ['', 'ˊ', 'ˇ', 'ˋ'];
+        var at = Math.floor(Math.random() * zs.length);
+    return zs.map(function (z, i) {
+      if (i !== at) return z;
+      var light = z[0] === '˙', s = light ? z.slice(1) : z, tone = '';
+      if ('ˊˇˋ'.indexOf(s.slice(-1)) >= 0) { tone = s.slice(-1); s = s.slice(0, -1); }
+      var next = tones[(tones.indexOf(tone) + 1 + Math.floor(Math.random() * 3)) % 4];
+      return (light ? '˙' : '') + s + next;
+    }).join(' ');
+  }
+  function buildExam(ls, total) {
+    var pool = examPool(ls), used = {}, qs = [];
+    var plan = total <= 15
+      ? { write: 3, zhuyin: 2, fix: 2, choose: 2, radical: 2, poly: 1, reading: 2, sentence: 1 }
+      : total <= 25
+        ? { write: 5, zhuyin: 3, fix: 3, choose: 3, radical: 3, poly: 2, reading: 4, sentence: 2 }
+        : { write: 8, zhuyin: 5, fix: 5, choose: 5, radical: 5, poly: 3, reading: 6, sentence: 3 };
+    function add(q) { if (q) qs.push(q); }
+    // 一、看注音寫國字
+    takeSome(pool.words.concat(pool.idioms), plan.write, used, function (x) { return 'w' + x.w; }).forEach(function (x) {
+      add({ sec: 'write', type: 'write', word: x.w, lesson: x.lesson.id, prompt: '看注音，把國字寫出來。' });
+    });
+    // 二、看國字寫注音
+    takeSome(pool.words.concat(pool.idioms).filter(function (x) { return wordZy(x.w).every(Boolean); }), plan.zhuyin, used, function (x) { return 'z' + x.w; }).forEach(function (x) {
+      var zs = wordZy(x.w);
+      var ans = zs.join(' '), opts = [ans];
+      for (var i = 0; i < 12 && opts.length < 4; i++) {
+        var d = mutateZy(zs);
+        if (opts.indexOf(d) < 0) opts.push(d);
+      }
+      if (opts.length < 4) return;
+      add({ sec: 'zhuyin', type: 'choice', word: x.w, lesson: x.lesson.id, prompt: '「' + x.w + '」的注音是哪一個？', opts: shuffle(opts), ans: ans });
+    });
+    // 三、改錯字
+    var fixCand = pool.words.concat(pool.idioms).filter(function (x) {
+      return chs(x.w).some(function (c) { return (window.CONFUSE && CONFUSE[c]) || (window.HOMO && HOMO[c]); });
+    });
+    takeSome(fixCand, plan.fix, used, function (x) { return 'f' + x.w; }).forEach(function (x) {
+      var cs = chs(x.w), at = -1, wrongs = [];
+      shuffle(cs.map(function (_, i) { return i; })).forEach(function (i) {
+        if (at >= 0) return;
+        var w = chs(((window.CONFUSE || {})[cs[i]] || '') + ((window.HOMO || {})[cs[i]] || ''))
+          .filter(function (c) { return cs.indexOf(c) < 0; });
+        if (w.length) { at = i; wrongs = w; }
+      });
+      if (at < 0) return;
+      var bad = cs.slice(); bad[at] = wrongs[0];
+      var sentence = x.ex && x.ex.indexOf(x.w) >= 0 ? x.ex.split(x.w).join(bad.join('')) : '';
+      var opts = shuffle([cs[at]].concat(pickSome(wrongs.slice(1).concat(chs((window.CONFUSE || {})[cs[at]] || '')).filter(function (c, i, a) { return a.indexOf(c) === i; }), 3, cs)));
+      if (opts.length < 4) opts = opts.concat(pickSome(pool.chars, 4 - opts.length, opts.concat(cs)));
+      opts = opts.filter(function (c, i, a) { return a.indexOf(c) === i; });
+      add({ sec: 'fix', type: 'choice', word: x.w, ch: cs[at], lesson: x.lesson.id,
+        prompt: '下面圈起來的字寫錯了，正確的字是哪一個？',
+        display: sentence || bad.join(''), markAt: sentence ? sentence.indexOf(bad.join('')) + at : at,
+        opts: shuffle(opts.slice(0, 4)), ans: cs[at], explain: '正確寫法是「' + x.w + '」。' });
+    });
+    // 四、選詞與詞義（成語填空／看解釋選成語）
+    var idiomNotes = pool.idioms.filter(function (x) { return x.mean; });
+    takeSome(idiomNotes, plan.choose, used, function (x) { return 'c' + x.w; }).forEach(function (x, i) {
+      var others = pickSome(idiomNotes.map(function (y) { return y.w; }), 3, [x.w]);
+      if (others.length < 3) return;
+      if (i % 2 === 0 && x.ex && x.ex.indexOf(x.w) >= 0) {
+        add({ sec: 'choose', type: 'choice', word: x.w, lesson: x.lesson.id,
+          prompt: x.ex.split(x.w).join('＿＿＿＿'), sub: '空格裡填哪一個成語最適合？',
+          opts: shuffle(others.concat([x.w])), ans: x.w, explain: x.w + '：' + x.mean });
+      } else {
+        add({ sec: 'choose', type: 'choice', word: x.w, lesson: x.lesson.id,
+          prompt: '「' + x.mean + '」是哪一個成語的意思？',
+          opts: shuffle(others.concat([x.w])), ans: x.w, explain: x.w + '：' + x.mean });
+      }
+    });
+    // 五、部首與造詞
+    var radChars = pool.chars.filter(function (c) { return charMeta(c).r && charMeta(c).r !== c; });
+    takeSome(radChars, Math.ceil(plan.radical / 2), used, function (c) { return 'r' + c; }).forEach(function (c) {
+      var m = charMeta(c), parts = ((ZY.chars[c] || {}).p || []).filter(function (x) { return x !== m.r; });
+      var opts = shuffle([m.r].concat(pickSome(parts.concat(radPool()).filter(function (c, i, a) { return a.indexOf(c) === i; }), 3, [m.r])));
+      if (opts.length < 4) return;
+      var w = wordsWith(c, null)[0] || '';
+      add({ sec: 'radical', type: 'choice', word: w, ch: c, lesson: '', prompt: '「' + c + '」的部首是哪一個？', opts: opts, ans: m.r,
+        explain: c + '是「' + m.r + '」部' + (w ? '，例如「' + w + '」' : '') + '。' });
+    });
+    takeSome(pool.words.filter(function (x) { return chs(x.w).some(function (c) { return chs(((window.CONFUSE || {})[c] || '') + ((window.HOMO || {})[c] || '')).filter(function (y, i, a) { return chs(x.w).indexOf(y) < 0 && a.indexOf(y) === i; }).length >= 3; }); }), Math.floor(plan.radical / 2), used, function (x) { return 'm' + x.w; }).forEach(function (x) {
+      var cs = chs(x.w), at = cs.findIndex(function (c) { return (window.CONFUSE && CONFUSE[c]) || (window.HOMO && HOMO[c]); });
+      if (at < 0) return;
+      var wrongs = chs(((window.CONFUSE || {})[cs[at]] || '') + ((window.HOMO || {})[cs[at]] || ''))
+        .filter(function (c, i, a) { return cs.indexOf(c) < 0 && a.indexOf(c) === i; }).slice(0, 3)
+        .map(function (c) { var b = cs.slice(); b[at] = c; return b.join(''); });
+      if (wrongs.length < 3) return;
+      add({ sec: 'radical', type: 'choice', word: x.w, ch: cs[at], lesson: x.lesson.id,
+        prompt: '哪一個語詞寫對了？', opts: shuffle(wrongs.concat([x.w])), ans: x.w, explain: '正確寫法是「' + x.w + '」。' });
+    });
+    // 六、破音字
+    var polyCand = [];
+    ls.forEach(function (l) {
+      l.chars.forEach(function (c) {
+        var m = charMeta(c); if (!m.zy || m.zy.length < 2) return;
+        var w = l.words.concat(pool.words.map(function (x) { return x.w; })).filter(function (x) { return x.indexOf(c) >= 0; })[0];
+        if (w) polyCand.push({ c: c, w: w, lesson: l });
+      });
+    });
+    takeSome(polyCand, plan.poly, used, function (x) { return 'p' + x.c; }).forEach(function (x) {
+      var at = chs(x.w).indexOf(x.c), ans = wordZy(x.w)[at];
+      var opts = shuffle([ans].concat(pickSome(charMeta(x.c).zy, 3, [ans])));
+      for (var mi = 0; mi < 20 && opts.length < 4; mi++) { var d = mutateZy([ans]); if (opts.indexOf(d) < 0) opts.push(d); }
+      if (opts.length < 4 || !ans) return;
+      add({ sec: 'poly', type: 'choice', word: x.w, ch: x.c, lesson: x.lesson.id,
+        prompt: '「' + x.w + '」裡的「' + x.c + '」讀作哪一個？', opts: shuffle(opts), ans: ans,
+        explain: x.w + '的「' + x.c + '」讀作 ' + ans + '。' });
+    });
+    // 七、閱讀理解（看句子，選出成語的意思）
+    takeSome(idiomNotes.filter(function (x) { return x.ex && x.ex.indexOf(x.w) >= 0; }), plan.reading, used, function (x) { return 'd' + x.w; }).forEach(function (x) {
+      var others = pickSome(idiomNotes.map(function (y) { return y.mean; }), 3, [x.mean]);
+      if (others.length < 3) return;
+      add({ sec: 'reading', type: 'choice', word: x.w, lesson: x.lesson.id,
+        prompt: x.ex, sub: '這句話裡「' + x.w + '」的意思最接近哪一個？',
+        opts: shuffle(others.concat([x.mean])), ans: x.mean, explain: x.w + '：' + x.mean });
+    });
+    // 八、照樣寫句子・造句（家長批改）
+    var patterns = [
+      '照樣寫句子：不是……而是……',
+      '照樣寫句子：先……再……最後……',
+      '照樣寫句子：因為……所以……',
+      '照樣寫句子：一邊……一邊……',
+      '照樣寫句子：雖然……但是……'
+    ];
+    takeSome(pool.idioms.concat(pool.words), plan.sentence, used, function (x) { return 's' + x.w; }).forEach(function (x, i) {
+      add({ sec: 'sentence', type: 'text', word: x.w, lesson: x.lesson.id,
+        prompt: i === 0 ? '用「' + x.w + '」造一個完整的句子。'
+          : patterns[(i - 1) % patterns.length] + '（句子裡要用「' + x.w + '」）',
+        sub: '寫完交卷後，請家長幫忙看一看。' });
+    });
+    // 題目不夠時，用看注音寫國字補滿
+    if (qs.length < total) {
+      takeSome(pool.words.concat(pool.idioms), total - qs.length, used, function (x) { return 'w' + x.w; }).forEach(function (x) {
+        add({ sec: 'write', type: 'write', word: x.w, lesson: x.lesson.id, prompt: '看注音，把國字寫出來。' });
+      });
+    }
+    if (qs.length < total) {
+      takeSome(pool.chars, total - qs.length, used, function (c) { return 'wc' + c; }).forEach(function (c) {
+        add({ sec: 'write', type: 'write', word: c, lesson: '', prompt: '看注音，把國字寫出來。' });
+      });
+    }
+    if (qs.length < total) {
+      shuffle(pool.words.concat(pool.idioms)).forEach(function (x) {
+        if (qs.length < total) add({ sec: 'write', type: 'write', word: x.w, lesson: x.lesson.id, prompt: '看注音，把國字寫出來。' });
+      });
+    }
+    var order = Object.keys(EXAM_SEC);
+    qs.sort(function (a, b) { return order.indexOf(a.sec) - order.indexOf(b.sec); });
+    qs = qs.slice(0, total);
+    var each = Math.floor(100 / Math.max(1, qs.length));
+    qs.forEach(function (q, i) { q.points = each + (i === qs.length - 1 ? 100 - each * qs.length : 0); });
+    return qs;
+  }
+  function openExamSetup(presetLesson) {
+    if (presetLesson) examPick = [presetLesson];
+    var g = $('examLessons'); g.innerHTML = '';
+    bookLessons().forEach(function (l) {
+      var b = document.createElement('button'); b.type = 'button';
+      b.className = 'chip' + (examPick.indexOf(l.id) >= 0 ? ' on' : '');
+      b.innerHTML = '<b></b><small></small>';
+      b.querySelector('b').textContent = l.no; b.querySelector('small').textContent = l.name;
+      b.addEventListener('click', function () {
+        var k = examPick.indexOf(l.id);
+        if (k >= 0) examPick.splice(k, 1); else examPick.push(l.id);
+        b.classList.toggle('on', k < 0); updateExamSetup();
+      });
+      g.appendChild(b);
+    });
+    var pg = $('examPresets'); pg.innerHTML = '';
+    EXAM_PRESETS.forEach(function (p, i) {
+      var b = document.createElement('button'); b.type = 'button';
+      b.className = 'chip' + (examPreset === i ? ' on' : '');
+      b.innerHTML = '<b></b><small></small>';
+      b.querySelector('b').textContent = p.name; b.querySelector('small').textContent = p.sub;
+      b.addEventListener('click', function () { examPreset = i; openExamSetup(); });
+      pg.appendChild(b);
+    });
+    var draft = loadExamDraft();
+    $('btnExamResume').hidden = !draft;
+    if (draft) $('btnExamResume').textContent = '繼續上次的評量卷（' + draft.done + ' / ' + draft.qs.length + ' 題）›';
+    updateExamSetup();
+    $('examSetup').hidden = false;
+  }
+  function updateExamSetup() {
+    var ls = examLessons(), p = EXAM_PRESETS[examPreset];
+    $('btnExamGo').disabled = !ls.length;
+    $('btnExamGo').textContent = ls.length ? '開始考 ' + p.n + ' 題 ›' : '請選要考的課';
+    $('examSetupSub').textContent = ls.length
+      ? ls.map(function (l) { return l.no; }).join('、') + '・' + p.sub + '・交卷才對答案'
+      : '選好課別，自動組一張完整的評量卷';
+  }
+  function examTitle(ls) {
+    return ls.map(function (l) { return l.no; }).join('、').replace(/課、第/g, '、') + ' 評量卷';
+  }
+  function startExam() {
+    var ls = examLessons(); if (!ls.length) return;
+    lsSet('szp-exam-lessons', JSON.stringify(examPick));
+    lsSet('szp-exam-preset', String(examPreset));
+    var p = EXAM_PRESETS[examPreset], qs = buildExam(ls, p.n);
+    if (!qs.length) { toast('這幾課還沒有足夠的題目'); return; }
+    cur.lesson = mixLesson(ls);
+    exam = { qs: qs, i: 0, ans: qs.map(function () { return {}; }), lessons: examPick.slice(),
+      title: examTitle(ls), preset: p.name, remain: p.min * 60, started: Date.now() };
+    $('examSetup').hidden = true;
+    show('exam'); renderExam(); startExamTimer(); saveExamDraft();
+  }
+  function examAnswered(i) {
+    var q = exam.qs[i], a = exam.ans[i] || {};
+    if (q.type === 'choice') return a.pick != null;
+    if (q.type === 'text') return !!(a.text && a.text.trim());
+    return (a.strokes || []).some(function (s) { return s && s.length; });
+  }
+  function renderExam() {
+    var q = exam.qs[exam.i], a = exam.ans[exam.i] = exam.ans[exam.i] || {};
+    $('examTitle').textContent = exam.title;
+    $('examIdx').textContent = '第 ' + (exam.i + 1) + ' / ' + exam.qs.length + ' 題';
+    $('examSec').textContent = EXAM_SEC[q.sec];
+    $('btnExamPrev').disabled = exam.i === 0;
+    $('btnExamNext').textContent = exam.i === exam.qs.length - 1 ? '寫完了，交卷 ›' : '下一題 ›';
+    var dots = $('examDots'); dots.innerHTML = '';
+    exam.qs.forEach(function (_, i) {
+      var b = document.createElement('button'); b.type = 'button';
+      b.className = i === exam.i ? 'now' : examAnswered(i) ? 'ok' : '';
+      b.setAttribute('aria-label', '第 ' + (i + 1) + ' 題');
+      b.addEventListener('click', function () { exam.i = i; renderExam(); saveExamDraft(); });
+      dots.appendChild(b);
+    });
+    var main = $('examMain'); main.innerHTML = '';
+    var prompt = document.createElement('p'); prompt.className = 'exam-prompt'; prompt.textContent = q.prompt;
+    main.appendChild(prompt);
+    if (q.sub) { var sub = document.createElement('p'); sub.className = 'exam-sub'; sub.textContent = q.sub; main.appendChild(sub); }
+    if (q.display) {
+      var disp = document.createElement('p'); disp.className = 'exam-display';
+      chs(q.display).forEach(function (c, i) {
+        var s = document.createElement('span'); s.textContent = c;
+        if (i === q.markAt) s.className = 'exam-mark';
+        disp.appendChild(s);
+      });
+      main.appendChild(disp);
+    }
+    if (q.type === 'write') {
+      var box = document.createElement('div'); box.className = 'dict-boxes exam-boxes';
+      main.appendChild(box);
+      a.strokes = a.strokes || chs(q.word).map(function () { return []; });
+      var cw = cellWidth(q.word, box, 340);
+      var cells = layoutCells(box, q.word, cw, '<canvas class="ink"></canvas>');
+      cells.forEach(function (d, k) {
+        d.style.setProperty('--cw', cw + 'px');
+        setupInk(d.querySelector('canvas'), a.strokes[k], function () { renderExamDotsOnly(); saveExamDraft(); });
+      });
+      var tools = document.createElement('div'); tools.className = 'exam-tools';
+      tools.innerHTML = '<button type="button" class="btn sm tool">全部擦掉</button><button type="button" class="btn sm tool">唸給我聽</button>';
+      tools.children[0].addEventListener('click', function () {
+        a.strokes.forEach(function (s) { s.length = 0; });
+        Array.prototype.forEach.call(box.querySelectorAll('canvas'), function (c) { c._redraw(); });
+        renderExamDotsOnly(); saveExamDraft();
+      });
+      tools.children[1].addEventListener('click', function () { speak(q.word); });
+      main.appendChild(tools);
+    } else if (q.type === 'choice') {
+      var opts = document.createElement('div');
+      opts.className = 'exam-opts' + (q.opts.some(function (o) { return chs(o).length > 8; }) ? ' long' : '');
+      q.opts.forEach(function (o) {
+        var b = document.createElement('button'); b.type = 'button';
+        b.className = 'exam-opt' + (a.pick === o ? ' on' : '');
+        b.textContent = o;
+        b.addEventListener('click', function () {
+          a.pick = o;
+          Array.prototype.forEach.call(opts.children, function (x) { x.classList.toggle('on', x.textContent === o); });
+          renderExamDotsOnly(); saveExamDraft();
+        });
+        opts.appendChild(b);
+      });
+      main.appendChild(opts);
+    } else {
+      var ta = document.createElement('textarea');
+      ta.className = 'exam-text'; ta.rows = 4; ta.placeholder = '在這裡寫句子……';
+      ta.value = a.text || '';
+      ta.addEventListener('input', function () { a.text = ta.value; renderExamDotsOnly(); saveExamDraft(); });
+      main.appendChild(ta);
+    }
+    updateExamClock();
+  }
+  function renderExamDotsOnly() {
+    Array.prototype.forEach.call($('examDots').children, function (b, i) {
+      b.className = i === exam.i ? 'now' : examAnswered(i) ? 'ok' : '';
+    });
+  }
+  function updateExamClock() {
+    if (!exam) return;
+    var m = Math.floor(exam.remain / 60), s = exam.remain % 60;
+    $('examClock').textContent = '剩下 ' + m + ':' + ('0' + s).slice(-2);
+    $('examClock').classList.toggle('low', exam.remain <= 60);
+  }
+  function startExamTimer() {
+    clearInterval(examTimer);
+    examTimer = setInterval(function () {
+      if (!exam || $('exam').hidden) return;
+      exam.remain--;
+      updateExamClock();
+      if (exam.remain === 60) toast('剩下 1 分鐘，檢查一下有沒有漏寫的');
+      if (exam.remain % 15 === 0) saveExamDraft();
+      if (exam.remain <= 0) { clearInterval(examTimer); toast('時間到了，自動交卷'); submitExam(); }
+    }, 1000);
+  }
+  function saveExamDraft() {
+    if (!exam) return;
+    var o = { t: Date.now(), qs: exam.qs, i: exam.i, lessons: exam.lessons, title: exam.title,
+      preset: exam.preset, remain: exam.remain,
+      ans: exam.ans.map(function (a) {
+        return { pick: a.pick, text: a.text, strokes: (a.strokes || []).map(function (s) { return s.map(compact); }) };
+      }) };
+    o.done = exam.qs.filter(function (_, i) { return examAnswered(i); }).length;
+    lsSet('szp-exam-draft', JSON.stringify(o));
+  }
+  function loadExamDraft() {
+    try {
+      var o = JSON.parse(localStorage.getItem('szp-exam-draft'));
+      return o && o.qs && Date.now() - o.t < 14 * 864e5 ? o : null;
+    } catch (e) { return null; }
+  }
+  function clearExamDraft() { try { localStorage.removeItem('szp-exam-draft'); } catch (e) {} }
+  function resumeExam() {
+    var o = loadExamDraft(); if (!o) return;
+    examPick = o.lessons || examPick;
+    var ls = examLessons();
+    cur.lesson = ls.length ? mixLesson(ls) : cur.lesson;
+    exam = { qs: o.qs, i: o.i || 0, ans: o.ans, lessons: o.lessons, title: o.title,
+      preset: o.preset, remain: Math.max(60, o.remain || 600), started: Date.now() };
+    $('examSetup').hidden = true;
+    show('exam'); renderExam(); startExamTimer();
+  }
+  function submitExam() {
+    if (!exam) return;
+    clearInterval(examTimer);
+    var jobs = exam.qs.map(function (q, i) {
+      var a = exam.ans[i] || {};
+      if (q.type !== 'write') {
+        var ok = q.type === 'text' ? null : a.pick === q.ans;
+        return Promise.resolve(Object.assign({}, q, { pick: a.pick, text: a.text, ok: ok,
+          got: ok ? q.points : 0 }));
+      }
+      return Promise.all(chs(q.word).map(function (ch, k) {
+        var st = (a.strokes || [])[k] || [];
+        if (!st.length) return { c: ch, ok: false, s: [] };
+        return getCharData(ch).then(function (d) {
+          var r = level === 'strict' ? FreeJudge.judge(st, d.medians, FREE_LEN.strict)
+            : FreeJudge.judgeShape(st, d.medians, FREE_LEN[level], ch, rivalMap());
+          return { c: ch, ok: r.ok, s: st.map(compact) };
+        }, function () { return { c: ch, ok: false, s: st.map(compact) }; });
+      })).then(function (cs) {
+        var okN = cs.filter(function (c) { return c.ok; }).length;
+        return Object.assign({}, q, { chars: cs, ok: okN === cs.length,
+          got: Math.round(q.points * okN / Math.max(1, cs.length)) });
+      });
+    });
+    Promise.all(jobs).then(function (qs) {
+      var rec = { id: 'e' + Date.now(), t: Date.now(), title: exam.title, preset: exam.preset,
+        lessons: exam.lessons, qs: qs };
+      qs.forEach(function (q) {
+        if (q.type === 'write') q.chars.forEach(function (c) { applyWrong(c.c, c.ok); });
+        else if (q.ok === false && q.ch) applyWrong(q.ch, false);
+        else if (q.ok === false && q.word && q.sec === 'choose') {
+          var key = chs(q.word).filter(function (c) { return (cur.lesson.chars || []).indexOf(c) >= 0; })[0];
+          if (key) applyWrong(key, false);
+        }
+      });
+      store.exams = store.exams || [];
+      store.exams.unshift(rec);
+      store.exams = store.exams.slice(0, 60);
+      logDay('t'); save();
+      clearExamDraft();
+      exam = null;
+      examFrom = 'test';
+      openExamReview(rec);
+      speak(examScore(rec).pct >= 0.7 ? '好棒！' : '寫完了！');
+    });
+  }
+  function examScore(rec) {
+    var got = rec.qs.reduce(function (a, q) { return a + (q.got || 0); }, 0);
+    var pending = rec.qs.filter(function (q) { return q.ok == null; }).length;
+    return { got: got, pending: pending, pct: got / 100 };
+  }
+  function openExamReview(rec) {
+    examRec = rec;
+    show('examReview');
+    renderExamReview();
+  }
+  function renderExamReview() {
+    var rec = examRec, sc = examScore(rec);
+    $('examReviewTitle').textContent = rec.title;
+    $('examReviewStamp').textContent = stampF(sc.pct, null);
+    $('examReviewStamp').classList.toggle('s3', $('examReviewStamp').textContent.length > 2);
+    $('examReviewScore').innerHTML = '<span><b>' + sc.got + '</b><i> / 100 分</i></span>' +
+      (sc.pending ? '<span class="exam-pending">還有 ' + sc.pending + ' 題造句等家長批改</span>' : '');
+    $('btnExamReviewBack').textContent = '‹ ' + (examFrom === 'report' ? '學習紀錄' : examFrom === 'test' ? '考卷夾' : '考卷夾');
+    var wrongWrite = rec.qs.some(function (q) { return q.type === 'write' && q.chars.some(function (c) { return !c.ok && !c.fixed; }); });
+    $('btnExamFix').hidden = !wrongWrite;
+    var g = $('examReviewList'); g.innerHTML = '';
+    var lastSec = '';
+    rec.qs.forEach(function (q, i) {
+      if (q.sec !== lastSec) {
+        lastSec = q.sec;
+        var secQs = rec.qs.filter(function (x) { return x.sec === q.sec; });
+        var h = document.createElement('h3'); h.className = 'exam-sec-h';
+        h.textContent = EXAM_SEC[q.sec] + '（' + secQs.reduce(function (a, x) { return a + (x.got || 0); }, 0) +
+          ' / ' + secQs.reduce(function (a, x) { return a + x.points; }, 0) + ' 分）';
+        g.appendChild(h);
+      }
+      var card = document.createElement('div');
+      card.className = 'exam-card' + (q.ok === true ? ' ok' : q.ok === false ? ' miss' : ' pending');
+      var head = document.createElement('div'); head.className = 'exam-card-head';
+      head.innerHTML = '<b></b><span class="exam-pts"></span>';
+      head.querySelector('b').textContent = (i + 1) + '. ' + q.prompt;
+      head.querySelector('.exam-pts').textContent = (q.ok == null ? '待批改' : (q.got || 0) + ' / ' + q.points + ' 分');
+      card.appendChild(head);
+      if (q.display) {
+        var disp = document.createElement('p'); disp.className = 'exam-display small';
+        chs(q.display).forEach(function (c, k) {
+          var s = document.createElement('span'); s.textContent = c;
+          if (k === q.markAt) s.className = 'exam-mark';
+          disp.appendChild(s);
+        });
+        card.appendChild(disp);
+      }
+      var body = document.createElement('div'); body.className = 'exam-card-body';
+      if (q.type === 'write') {
+        q.chars.forEach(function (c, k) {
+          var b = document.createElement('button'); b.type = 'button';
+          b.className = 'exam-char' + (c.ok ? ' ok' : ' miss');
+          b.innerHTML = '<span class="exam-char-box">' + (c.s && c.s.length ? inkSVG(c.s) : '') +
+            '<span class="exam-char-mark">' + (c.ok ? '✓' : '✗') + '</span></span>' +
+            '<span class="exam-char-ans"></span>' + zyHTML(wordZy(q.word)[k]);
+          b.querySelector('.exam-char-ans').textContent = c.c;
+          b.title = '點一下改對錯';
+          b.addEventListener('click', function () {
+            c.ok = !c.ok;
+            applyWrong(c.c, c.ok);
+            var okN = q.chars.filter(function (x) { return x.ok; }).length;
+            q.ok = okN === q.chars.length;
+            q.got = Math.round(q.points * okN / q.chars.length);
+            save(); renderExamReview();
+          });
+          body.appendChild(b);
+        });
+        var note = document.createElement('p'); note.className = 'exam-note';
+        note.textContent = '正確答案：' + q.word + '（判錯了可以點那個字改）';
+        body.appendChild(note);
+      } else if (q.type === 'text') {
+        var mine = document.createElement('p'); mine.className = 'exam-mine';
+        mine.textContent = q.text && q.text.trim() ? q.text : '（沒寫）';
+        body.appendChild(mine);
+        var grade = document.createElement('div'); grade.className = 'exam-grade';
+        [['通過', true], ['還要加強', false]].forEach(function (o) {
+          var b = document.createElement('button'); b.type = 'button';
+          b.className = 'btn sm' + (q.ok === o[1] ? ' primary' : '');
+          b.textContent = o[0];
+          b.addEventListener('click', function () {
+            q.ok = o[1]; q.got = o[1] ? q.points : 0;
+            save(); renderExamReview();
+          });
+          grade.appendChild(b);
+        });
+        body.appendChild(grade);
+      } else {
+        var ans = document.createElement('p'); ans.className = 'exam-ans';
+        ans.textContent = '你的答案：' + (q.pick || '（沒選）') + (q.ok ? ' ✓' : '　正確答案：' + q.ans);
+        body.appendChild(ans);
+        if (q.explain) {
+          var ex = document.createElement('p'); ex.className = 'exam-note'; ex.textContent = q.explain;
+          body.appendChild(ex);
+        }
+      }
+      card.appendChild(body);
+      g.appendChild(card);
+    });
+  }
+  function examRow(r, from) {
+    var sc = examScore(r);
+    return prRow({ st: stampF(sc.pct, null), title: r.title, dt: hm(r.t),
+      l2: (r.preset || '評量卷') + '・' + r.qs.length + ' 題' + (sc.pending ? '・' + sc.pending + ' 題待批改' : ''),
+      again: r.qs.filter(function (q) { return q.ok === false && q.word; }).map(function (q) { return q.word; })
+        .filter(function (w, i, a) { return a.indexOf(w) === i; }),
+      ok: sc.got, n: 100, unit: '分',
+      click: function () { examFrom = from || 'papers'; openExamReview(r); },
+      del: function () {
+        store.exams = store.exams.filter(function (x) { return x !== r; });
+        save(); toast('這份評量卷刪掉了');
+        if (!$('papers').hidden) openPapers(); else openReport();
+      } });
+  }
+  $('btnExam').addEventListener('click', function () { openExamSetup(); });
+  $('btnExamHome').addEventListener('click', function () { openExamSetup(); });
+  $('btnExamCancel').addEventListener('click', function () { $('examSetup').hidden = true; });
+  $('btnExamGo').addEventListener('click', startExam);
+  $('btnExamResume').addEventListener('click', resumeExam);
+  $('btnExamPrev').addEventListener('click', function () { if (exam.i > 0) { exam.i--; renderExam(); saveExamDraft(); } });
+  $('btnExamNext').addEventListener('click', function () {
+    if (exam.i < exam.qs.length - 1) { exam.i++; renderExam(); saveExamDraft(); return; }
+    var empty = exam.qs.filter(function (_, i) { return !examAnswered(i); }).length;
+    confirmBox('要交卷了嗎？', empty ? '還有 ' + empty + ' 題還沒寫喔！' : '全部都寫好了！交卷後就能對答案。',
+      empty ? '回去寫' : '再檢查一下', '交卷', submitExam);
+  });
+  $('btnExamBack').addEventListener('click', function () {
+    confirmBox('先不考了嗎？', '寫好的會留著，下次按「評量卷」可以繼續。', '繼續考', '先離開', function () {
+      saveExamDraft(); clearInterval(examTimer); exam = null; openPapers();
+    });
+  });
+  $('btnExamReviewBack').addEventListener('click', function () {
+    if (examFrom === 'report') openReport(); else openPapers();
+  });
+  $('btnExamAgain').addEventListener('click', function () { openExamSetup(); });
+  $('btnExamFix').addEventListener('click', function () {
+    var items = examRec.qs.filter(function (q) { return q.type === 'write'; })
+      .map(function (q) { return { w: q.word, chars: q.chars }; });
+    startFix({ items: items, exam: examRec });
+  });
+
   // ---------- 訂正：用練寫字的畫面，左邊看正確的字＋考試寫的，每個錯字寫對一次 ----------
   var fix = null;
   function wrongList(rec) {
@@ -2288,6 +2852,7 @@
     stopWriter(writer); $('practice').classList.remove('fixing');
     var rec = fix.rec; fix = null;
     if (needFix(rec)) toast('有跳過的字，等一下再訂正'); else { speak('訂正完成，好棒！'); toast('訂正完成！'); }
+    if (rec.exam) { save(); openExamReview(rec.exam); return; }
     openReview(rec);
   }
   $('btnReviewFix').addEventListener('click', function () { startFix(reviewRec); });
