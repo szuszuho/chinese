@@ -2602,7 +2602,7 @@
     var q = exam.qs[i], a = exam.ans[i] || {};
     if (q.type === 'choice') return a.pick != null;
     if (q.type === 'text') return !!(a.text && a.text.trim());
-    return (a.strokes || []).some(function (s) { return s && s.length; });
+    return (a.strokes || []).some(function (s) { return s && s.length; }) || (a.skip || []).some(Boolean);
   }
   function renderExam() {
     var q = exam.qs[exam.i], a = exam.ans[exam.i] = exam.ans[exam.i] || {};
@@ -2636,11 +2636,28 @@
       var box = document.createElement('div'); box.className = 'dict-boxes exam-boxes';
       main.appendChild(box);
       a.strokes = a.strokes || chs(q.word).map(function () { return []; });
+      a.skip = a.skip || chs(q.word).map(function () { return false; });
       var cw = cellWidth(q.word, box, 340);
       var cells = layoutCells(box, q.word, cw, '<canvas class="ink"></canvas>');
       cells.forEach(function (d, k) {
         d.style.setProperty('--cw', cw + 'px');
-        setupInk(d.querySelector('canvas'), a.strokes[k], function () { renderExamDotsOnly(); saveExamDraft(); });
+        var strokes = a.strokes[k], cv = d.querySelector('canvas');
+        d.querySelector('.zy-col').insertAdjacentHTML('beforeend', '<button type="button" class="erase" aria-label="這格擦掉重寫">' + ERASE_SVG + '</button>');
+        var eb = d.querySelector('.erase');
+        var ez = Math.max(24, Math.min(40, Math.round(cw * 0.17 * 0.82))); eb.style.width = eb.style.height = ez + 'px';
+        function sync() { eb.hidden = !strokes.length; }
+        var kb = document.createElement('button'); kb.type = 'button'; kb.className = 'know'; kb.innerHTML = KNOW_SVG;
+        kb.setAttribute('aria-label', '這個字我會，不用寫');
+        kb.style.width = kb.style.height = Math.round(ez * 0.8) + 'px';
+        d.querySelector('.zy-col').appendChild(kb);
+        d.classList.toggle('known', !!a.skip[k]);
+        kb.addEventListener('click', function () {
+          a.skip[k] = !a.skip[k]; d.classList.toggle('known', a.skip[k]);
+          renderExamDotsOnly(); saveExamDraft();
+        });
+        setupInk(cv, strokes, function () { sync(); renderExamDotsOnly(); saveExamDraft(); });
+        eb.addEventListener('click', function () { strokes.length = 0; cv._redraw(); sync(); renderExamDotsOnly(); saveExamDraft(); });
+        sync();
       });
       var tools = document.createElement('div'); tools.className = 'exam-tools';
       tools.innerHTML = '<button type="button" class="btn sm tool">全部擦掉</button><button type="button" class="btn sm tool">唸給我聽</button>';
@@ -2702,7 +2719,7 @@
     var o = { t: Date.now(), qs: exam.qs, i: exam.i, lessons: exam.lessons, title: exam.title,
       preset: exam.preset, remain: exam.remain,
       ans: exam.ans.map(function (a) {
-        return { pick: a.pick, text: a.text, strokes: (a.strokes || []).map(function (s) { return s.map(compact); }) };
+        return { pick: a.pick, text: a.text, skip: a.skip, strokes: (a.strokes || []).map(function (s) { return s.map(compact); }) };
       }) };
     o.done = exam.qs.filter(function (_, i) { return examAnswered(i); }).length;
     lsSet('szp-exam-draft', JSON.stringify(o));
@@ -2736,6 +2753,7 @@
       }
       return Promise.all(chs(q.word).map(function (ch, k) {
         var st = (a.strokes || [])[k] || [];
+        if (a.skip && a.skip[k]) return { c: ch, ok: true, skip: true, s: [] };
         if (!st.length) return { c: ch, ok: false, s: [] };
         return getCharData(ch).then(function (d) {
           var r = level === 'strict' ? FreeJudge.judge(st, d.medians, FREE_LEN.strict)

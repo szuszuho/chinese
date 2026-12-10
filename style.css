@@ -2318,3 +2318,13 @@ button .arr.r { margin: 0 -.3em 0 .1em; }
   .focus-body { padding: 2px 14px; }
   .focus-row { grid-template-columns: 1fr; gap: 4px; padding: 12px 0; }
 }
+
+/* 評量卷：上一題／下一題固定在畫面下方置中，不隨題目跳動 */
+#exam:not([hidden]) { display: flex; flex-direction: column; min-height: 100dvh; }
+#exam .exam-body { width: 100%; }
+.exam-nav { position: sticky; bottom: max(12px, env(safe-area-inset-bottom)); z-index: 5;
+  display: grid; grid-template-columns: 1fr 2fr; gap: 12px;
+  width: min(560px, 100%); margin: auto auto 0; padding-top: 26px; }
+.exam-nav .btn { min-height: 60px; font-size: 19px; border-radius: 99px; width: 100%; }
+.exam-nav .btn:not(.primary) { background: var(--card); border: 1.5px solid var(--line); color: var(--ink); }
+.exam-nav .btn:disabled { opacity: .35; }
