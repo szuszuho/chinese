@@ -14,7 +14,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=LXGW+WenKai+TC:wght@400;700&display=swap">
-<link rel="stylesheet" href="style.css?v=57">
+<link rel="stylesheet" href="style.css?v=58">
 </head>
 <body>
 
@@ -70,10 +70,6 @@
     <button class="act3" id="btnLessonQuiz" type="button"><span class="a3-ic"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4.5 7.5l2 2 3.5-3.5"/><path d="M13 8h6.5"/><path d="M4.5 15.5l2 2 3.5-3.5"/><path d="M13 16h6.5"/></svg></span><b>小測驗</b><small>選選看：部首、哪個字對</small></button>
     <button class="act3" id="btnLessonExam" type="button"><span class="a3-ic"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3.5h7.5L18 7v13.5H7z"/><path d="M14.5 3.5V7H18"/><path d="M9.5 11h5M9.5 14.5h5M9.5 18h3"/></svg></span><b>評量卷</b><small>這一課的綜合練習，寫完才看分數</small></button>
   </div>
-  <div class="zone" id="focusZone" hidden>
-    <div class="zone-head"><h2>重點整理</h2></div>
-    <div class="focus-body" id="focusBody"></div>
-  </div>
   <div class="zone">
   <div class="zone-head">
     <h2>生字</h2>
@@ -89,6 +85,10 @@
   <div id="tabRadicals" hidden>
     <div class="rad-grid" id="radGrid"></div>
   </div>
+  </div>
+  <div class="zone" id="focusZone" hidden>
+    <div class="zone-head"><h2>重點整理</h2></div>
+    <div class="focus-body" id="focusBody"></div>
   </div>
   <div class="zone" id="wordsZone">
     <div class="zone-head"><h2 id="wordsLabel">課本語詞</h2></div>
@@ -597,7 +597,7 @@
     <h2>評量卷</h2>
     <p class="sheet-sub" id="examSetupSub"></p>
     <h3 class="sheet-sec">要考哪幾課？<small>可以選好幾課</small></h3>
-    <div class="mk-kinds" id="examLessons"></div>
+    <div class="kind-chips exam-lessons" id="examLessons"></div>
     <h3 class="sheet-sec">考多久？</h3>
     <div class="kind-chips" id="examPresets"></div>
     <p class="sheet-note">題型照評量卷：句中寫國字和注音、字形比較、筆畫數和造詞、選字填寫、選擇題、圈出多餘的字、意思相近相反、短語和造句。交卷才對答案，錯字會進「還不熟的字」。</p>
@@ -611,15 +611,15 @@
 <div class="toast" id="toast" hidden></div>
 
 <script src="lib/hanzi-writer.min.js"></script>
-<script src="data/lessons.js?v=57"></script>
-<script src="data/strokes.js?v=57"></script>
-<script src="data/zhuyin.js?v=57"></script>
-<script src="data/extras.js?v=57"></script>
-<script src="data/focus.js?v=57"></script>
-<script src="data/confusables.js?v=57"></script>
-<script src="data/optzy.js?v=57"></script>
-<script src="data/radicals.js?v=57"></script>
-<script src="judge.js?v=57"></script>
-<script src="app.js?v=57"></script>
+<script src="data/lessons.js?v=58"></script>
+<script src="data/strokes.js?v=58"></script>
+<script src="data/zhuyin.js?v=58"></script>
+<script src="data/extras.js?v=58"></script>
+<script src="data/focus.js?v=58"></script>
+<script src="data/confusables.js?v=58"></script>
+<script src="data/optzy.js?v=58"></script>
+<script src="data/radicals.js?v=58"></script>
+<script src="judge.js?v=58"></script>
+<script src="app.js?v=58"></script>
 </body>
 </html>

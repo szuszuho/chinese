@@ -579,15 +579,27 @@
       body.appendChild(d);
     }
     if (f.gist) row('課文大意' + (f.genre ? '（' + f.genre + '）' : ''), f.gist);
-    (f.pairs || []).forEach(function (p) {
-      row('字形比較', p.chars.join('／') + '　相同的地方：「' + (p.common || '') + '」　' +
-        p.chars.map(function (c) { return (p.words[c] || []).join('、'); }).join('；'));
-    });
+    if (f.pairs && f.pairs.length) {
+      var d = document.createElement('div'); d.className = 'focus-row';
+      d.innerHTML = '<b>字形比較</b><p class="focus-pair"></p>';
+      var fp = d.querySelector('.focus-pair');
+      f.pairs.forEach(function (p) {
+        var s = document.createElement('span');
+        s.innerHTML = '<span class="fp-ch"></span> ';
+        s.querySelector('.fp-ch').textContent = p.chars.join('／');
+        s.appendChild(document.createTextNode(p.chars.map(function (c) {
+          return (p.words[c] || []).slice(0, 2).join('、');
+        }).join('；')));
+        fp.appendChild(s);
+      });
+      body.appendChild(d);
+    }
     (f.poly || []).forEach(function (p) {
       row('字音比較', p.ch + '：' + p.readings.map(function (r) { return r.zy + '（' + r.words.join('、') + '）'; }).join('；'));
     });
     if (f.patterns && f.patterns.length) row('句型', f.patterns.join('；'));
-    (f.idioms || []).forEach(function (it) { row('生字延伸成語', it.w + '：' + it.mean); });
+    if (f.idioms && f.idioms.length)
+      row('延伸成語', f.idioms.map(function (it) { return it.w + '：' + it.mean; }).join('　'));
   }
   $('btnLessonExam').addEventListener('click', function () {
     if (cur.lesson) openExamSetup(cur.lesson.id);
