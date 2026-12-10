@@ -2328,3 +2328,5 @@ button .arr.r { margin: 0 -.3em 0 .1em; }
 .exam-nav .btn { min-height: 60px; font-size: 19px; border-radius: 99px; width: 100%; }
 .exam-nav .btn:not(.primary) { background: var(--card); border: 1.5px solid var(--line); color: var(--ink); }
 .exam-nav .btn:disabled { opacity: .35; }
+
+.sheet.cf { z-index: 60; }

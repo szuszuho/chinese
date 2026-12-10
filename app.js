@@ -1542,7 +1542,9 @@
         var st = paper.ans[i][k], dup = dupOf[k] >= 0;
         if (pGiven(i, k)) return { c: ch, ok: true, given: true, s: [] };
         if (pSkip(i, k)) return { c: ch, ok: true, skip: true, dup: dup || undefined, s: [] };
-        return getCharData(ch).then(function (d) {
+        return Promise.race([getCharData(ch), new Promise(function (_, rej) {
+          setTimeout(function () { rej(0); }, 4000);
+        })]).then(function (d) {
           // 寬鬆、一般：只看字形像不像（連筆、筆畫數不同都沒關係）；嚴格：還要看筆畫數和筆順
           var r = level === 'strict' ? FreeJudge.judge(st, d.medians, FREE_LEN.strict) : FreeJudge.judgeShape(st, d.medians, FREE_LEN[level], ch, rivalMap());
           return { c: ch, ok: r.ok, auto: r.ok, why: r.reason, note: r.warn || '', dup: dup || undefined, s: st.map(compact) };
@@ -2744,6 +2746,7 @@
   function submitExam() {
     if (!exam) return;
     clearInterval(examTimer);
+    toast('交卷中，正在對答案……');
     var jobs = exam.qs.map(function (q, i) {
       var a = exam.ans[i] || {};
       if (q.type !== 'write') {
@@ -2786,7 +2789,7 @@
       examFrom = 'test';
       openExamReview(rec);
       speak(examScore(rec).pct >= 0.7 ? '好棒！' : '寫完了！');
-    });
+    }).catch(function () { toast('交卷時出了點問題，答案有留著，再按一次交卷'); });
   }
   function examScore(rec) {
     var got = rec.qs.reduce(function (a, q) { return a + (q.got || 0); }, 0);
