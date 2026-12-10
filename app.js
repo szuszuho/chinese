@@ -562,9 +562,36 @@
     lts.slice(0, 10).map(function (r) { return [r.t, testRow(r, 'lesson')]; }).concat(lqs.slice(0, 5).map(function (r) { return [r.t, quizRow(r, 'lesson')]; }))
       .sort(function (a, b) { return b[0] - a[0]; }).forEach(function (x) { lp.appendChild(x[1]); });
     $('lessonPapersZone').hidden = !lts.length && !lqs.length;
+    renderFocus(l);
     setTab(tab);
     show('lesson');
   }
+  // 重點整理（有資料的課才顯示）＋這一課的評量卷入口
+  function renderFocus(l) {
+    var f = window.FOCUS && FOCUS[l.id], zone = $('focusZone'), body = $('focusBody');
+    zone.hidden = !f; body.innerHTML = '';
+    if (!f) return;
+    function row(label, text) {
+      var d = document.createElement('div'); d.className = 'focus-row';
+      d.innerHTML = '<b></b><p></p>';
+      d.querySelector('b').textContent = label;
+      d.querySelector('p').textContent = text;
+      body.appendChild(d);
+    }
+    if (f.gist) row('課文大意' + (f.genre ? '（' + f.genre + '）' : ''), f.gist);
+    (f.pairs || []).forEach(function (p) {
+      row('字形比較', p.chars.join('／') + '　相同的地方：「' + (p.common || '') + '」　' +
+        p.chars.map(function (c) { return (p.words[c] || []).join('、'); }).join('；'));
+    });
+    (f.poly || []).forEach(function (p) {
+      row('字音比較', p.ch + '：' + p.readings.map(function (r) { return r.zy + '（' + r.words.join('、') + '）'; }).join('；'));
+    });
+    if (f.patterns && f.patterns.length) row('句型', f.patterns.join('；'));
+    (f.idioms || []).forEach(function (it) { row('生字延伸成語', it.w + '：' + it.mean); });
+  }
+  $('btnLessonExam').addEventListener('click', function () {
+    if (cur.lesson) openExamSetup(cur.lesson.id);
+  });
   // 語詞：每個字右邊帶注音
   function wordChip(w, hl, onClick) {
     var b = document.createElement('button'); b.type = 'button'; b.className = 'word-chip';
