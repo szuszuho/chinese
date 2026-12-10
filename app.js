@@ -4,10 +4,10 @@
 
   // ---------- 儲存 ----------
   var KEY = 'szp-v1';
-  var store = { progress: {}, lists: [], best: {}, wrong: {}, tests: [], days: {}, quiz: {}, qlog: [], seeded: [], prac: {} };
+  var store = { progress: {}, lists: [], best: {}, wrong: {}, tests: [], days: {}, quiz: {}, qlog: [], seeded: [], prac: {}, builtinBase: {} };
   try {
     var saved = JSON.parse(localStorage.getItem(KEY) || 'null');
-    if (saved) { store.progress = saved.progress || {}; store.lists = saved.lists || []; store.best = saved.best || {}; store.wrong = saved.wrong || {}; store.tests = saved.tests || []; store.days = saved.days || {}; store.quiz = saved.quiz || {}; store.qlog = saved.qlog || []; store.seeded = saved.seeded || []; store.prac = saved.prac || {}; store.since = saved.since; store.lastBackup = saved.lastBackup; }
+    if (saved) { store.progress = saved.progress || {}; store.lists = saved.lists || []; store.best = saved.best || {}; store.wrong = saved.wrong || {}; store.tests = saved.tests || []; store.days = saved.days || {}; store.quiz = saved.quiz || {}; store.qlog = saved.qlog || []; store.seeded = saved.seeded || []; store.prac = saved.prac || {}; store.builtinBase = saved.builtinBase || {}; store.since = saved.since; store.lastBackup = saved.lastBackup; }
   } catch (e) { /* 沒有儲存空間也能用 */ }
   function save() { try { localStorage.setItem(KEY, JSON.stringify(store)); } catch (e) {} }
   function lsGet(k, d) { try { var v = localStorage.getItem(k); return v === null ? d : v; } catch (e) { return d; } }
@@ -15,16 +15,63 @@
   function prog(ch) { return store.progress[ch] || {}; }
   if (!store.since) { store.since = Date.now(); save(); }
   try { if (navigator.storage && navigator.storage.persist) navigator.storage.persist(); } catch (e) {}
-  // 內建的老師補充第一次打開時複製成自己的清單，之後就能自由修改、刪除
+  // 內建的老師補充第一次打開時複製成自己的清單，之後就能自由修改、刪除。
+  // 之後內建內容有修正時，用上次同步的版本當基準三方合併：
+  // 內建新增/刪除/改解釋會同步進來，自己改過或刪掉的不會被蓋掉。
+  function builtinSnapshot(x) {
+    var notes = {}, keys = [];
+    x.items.forEach(function (it) {
+      var n = {};
+      if (it.mean) n.mean = it.mean;
+      if (it.ex) n.ex = it.ex;
+      if (it.zy) n.zy = it.zy;
+      notes[it.w] = n;
+      if (it.key) keys.push(it.key);
+    });
+    return { name: x.name, lesson: x.lesson, kind: x.kind, items: x.items.map(function (it) { return it.w; }), notes: notes, keys: keys };
+  }
+  function sameJSON(a, b) { return JSON.stringify(a) === JSON.stringify(b); }
   function seedExtras() {
     var changed = false;
     store.seeded = store.seeded || [];
+    store.builtinBase = store.builtinBase || {};
     (window.EXTRAS || []).forEach(function (x) {
-      if (store.seeded.indexOf(x.id) >= 0) return;
-      var notes = {}, keys = [];
-      x.items.forEach(function (it) { notes[it.w] = { mean: it.mean, ex: it.ex }; if (it.key) keys.push(it.key); });
-      store.lists.push({ id: x.id, name: x.name, lesson: x.lesson, kind: x.kind, items: x.items.map(function (it) { return it.w; }), notes: notes, keys: keys });
-      store.seeded.push(x.id); changed = true;
+      var snap = builtinSnapshot(x);
+      var list = store.lists.filter(function (l) { return l.id === x.id; })[0];
+      if (store.seeded.indexOf(x.id) < 0) {
+        if (!list) store.lists.push(Object.assign({ id: x.id }, JSON.parse(JSON.stringify(snap))));
+        store.seeded.push(x.id);
+        store.builtinBase[x.id] = snap;
+        changed = true;
+        return;
+      }
+      var base = store.builtinBase[x.id];
+      if (!base) { store.builtinBase[x.id] = snap; changed = true; return; }
+      if (sameJSON(base, snap)) return;
+      if (list) {
+        ['name', 'lesson', 'kind'].forEach(function (k) { if (sameJSON(list[k], base[k])) list[k] = snap[k]; });
+        var removed = base.items.filter(function (w) { return snap.items.indexOf(w) < 0; });
+        var added = snap.items.filter(function (w) { return base.items.indexOf(w) < 0; });
+        list.items = list.items.filter(function (w) { return removed.indexOf(w) < 0; });
+        added.forEach(function (w) {
+          if (list.items.indexOf(w) >= 0) return;
+          var pos = snap.items.indexOf(w) === 0 ? 0 : list.items.length;
+          for (var j = snap.items.indexOf(w) - 1; j >= 0; j--) {
+            var p = list.items.indexOf(snap.items[j]);
+            if (p >= 0) { pos = p + 1; break; }
+          }
+          list.items.splice(pos, 0, w);
+        });
+        list.notes = list.notes || {};
+        Object.keys(snap.notes).forEach(function (w) {
+          if (sameJSON(list.notes[w], base.notes[w])) list.notes[w] = snap.notes[w];
+        });
+        removed.forEach(function (w) { if (sameJSON(list.notes[w], base.notes[w])) delete list.notes[w]; });
+        list.keys = (list.keys || []).filter(function (k) { return !(base.keys.indexOf(k) >= 0 && snap.keys.indexOf(k) < 0); });
+        snap.keys.forEach(function (k) { if (list.keys.indexOf(k) < 0) list.keys.push(k); });
+      }
+      store.builtinBase[x.id] = snap;
+      changed = true;
     });
     if (changed) save();
   }
@@ -165,6 +212,10 @@
     if (PAIRS[w]) return PAIRS[w].reduce(function (a, x) { return a.concat(wordZy(x)); }, []);
     if (chs(w).length === 1) return [charMeta(w).main || ''];
     if (ZY.words[w]) return ZY.words[w];
+    var zyHit = null;
+    (window.EXTRAS || []).forEach(function (x) { x.items.forEach(function (it) { if (it.w === w && it.zy) zyHit = it.zy.split(/\s+/); }); });
+    if (!zyHit) (store.lists || []).forEach(function (l) { if (l.notes && l.notes[w] && l.notes[w].zy) zyHit = l.notes[w].zy.split(/\s+/); });
+    if (zyHit && zyHit.length === chs(w).length) return zyHit;
     var m = moeCached(w), n = chs(w).length;
     if (m) { var hit = m.zy.filter(function (z) { return z.length === n; })[0]; if (hit) return hit; }
     return chs(w).map(function (c) { return charMeta(c).main || ''; });
@@ -235,7 +286,7 @@
   function extraLists() {
     return (window.EXTRAS || []).filter(function (x) { return (store.seeded || []).indexOf(x.id) < 0; }).map(function (x) {
       var notes = {}, keys = [];
-      x.items.forEach(function (it) { notes[it.w] = { mean: it.mean, ex: it.ex }; if (it.key) keys.push(it.key); });
+      x.items.forEach(function (it) { notes[it.w] = { mean: it.mean, ex: it.ex, zy: it.zy }; if (it.key) keys.push(it.key); });
       return { id: x.id, name: x.name, lesson: x.lesson, kind: x.kind, items: x.items.map(function (it) { return it.w; }), notes: notes, keys: keys, builtIn: true };
     });
   }
@@ -1139,7 +1190,7 @@
     if (!items.length) { toast('請至少輸入一個國字'); return; }
     var lessonTo = $('edLesson').value || undefined;
     var kindTo = $('edKind').value || undefined;
-    if (editing) { editing.name = name; editing.items = items; editing.notes = parsed.notes; editing.lesson = lessonTo; editing.kind = kindTo; if (!kindTo && /-circle$/.test(editing.id)) editing.id += '-x'; }
+    if (editing) { var oldNotes = editing.notes || {}; items.forEach(function (w) { if (oldNotes[w] && oldNotes[w].zy) { parsed.notes[w] = parsed.notes[w] || {}; parsed.notes[w].zy = oldNotes[w].zy; } }); editing.name = name; editing.items = items; editing.notes = parsed.notes; editing.lesson = lessonTo; editing.kind = kindTo; if (!kindTo && /-circle$/.test(editing.id)) editing.id += '-x'; }
     else { editing = { id: 'c-' + Date.now(), name: name, items: items, notes: parsed.notes, lesson: lessonTo, kind: kindTo }; store.lists.push(editing); }
     save();
     $('btnEdSave').disabled = true; $('btnEdSave').textContent = '查注音中…';
@@ -1968,7 +2019,7 @@
       if (!d || d.app !== 'shengzi-practice' || !d.store) throw 0;
       confirmBox('要從備份還原嗎？', '會用備份檔蓋掉這台 iPad 現在的進度。', '取消', '還原', function () {
         var s = d.store;
-        ['progress', 'lists', 'best', 'wrong', 'tests', 'days', 'quiz', 'qlog', 'seeded'].forEach(function (k) { store[k] = s[k] || (k === 'lists' || k === 'tests' || k === 'qlog' || k === 'seeded' ? [] : {}); });
+        ['progress', 'lists', 'best', 'wrong', 'tests', 'days', 'quiz', 'qlog', 'seeded', 'builtinBase'].forEach(function (k) { store[k] = s[k] || (k === 'lists' || k === 'tests' || k === 'qlog' || k === 'seeded' ? [] : {}); });
         seedExtras();
         Object.keys(d.prefs || {}).forEach(function (k) { if (d.prefs[k]) lsSet('szp-' + k, d.prefs[k]); });
         save(); toast('已還原備份'); openReport();
