@@ -2240,9 +2240,9 @@
     { n: 40, min: 40, name: '期末模擬', sub: '40 題・約 40 分鐘' }
   ];
   var EXAM_SEC = {
-    write: '一、看注音寫國字', zhuyin: '二、看國字寫注音', fix: '三、改錯字',
-    choose: '四、選詞與詞義', radical: '五、部首與造詞', poly: '六、破音字',
-    reading: '七、閱讀理解', sentence: '八、照樣寫句子・造句'
+    write: '一、寫出國字和注音', form: '二、字形比較・造詞', strokes: '三、筆畫數和造詞',
+    fill: '四、選字填寫', choose: '五、選擇題', extra: '六、圈出多餘的字詞',
+    antonym: '七、意思相近・相反', phrase: '八、短語・造句'
   };
   var examPick = JSON.parse(lsGet('szp-exam-lessons', '["n3a-07","n3a-08","n3a-09","n3a-10"]'));
   var examPreset = +lsGet('szp-exam-preset', '1') || 0;
@@ -2283,55 +2283,124 @@
       return (light ? '˙' : '') + s + next;
     }).join(' ');
   }
+  function focusOf(ls) {
+    var out = [];
+    ls.forEach(function (l) { if (window.FOCUS && FOCUS[l.id]) out.push({ lesson: l, f: FOCUS[l.id] }); });
+    return out;
+  }
+  var ANTONYM_PAIRS = [
+    ['北極', '南極', '相反'], ['了解', '明白', '相近'], ['誤會', '誤解', '相近'],
+    ['乾淨', '髒亂', '相反'], ['體無完膚', '完美無缺', '相反'], ['快樂', '難過', '相反'],
+    ['開始', '結束', '相反'], ['簡單', '困難', '相反'], ['安全', '危險', '相反'],
+    ['整齊', '凌亂', '相反'], ['勇敢', '膽小', '相反'], ['認真', '馬虎', '相反'],
+    ['清楚', '模糊', '相反'], ['高興', '快樂', '相近'], ['漂亮', '美麗', '相近'],
+    ['努力', '用功', '相近'], ['忽然', '突然', '相近'], ['馬上', '立刻', '相近'],
+    ['喜歡', '喜愛', '相近'], ['朋友', '敵人', '相反']
+  ];
   function buildExam(ls, total) {
-    var pool = examPool(ls), used = {}, qs = [];
+    var pool = examPool(ls), used = {}, qs = [], focus = focusOf(ls);
     var plan = total <= 15
-      ? { write: 3, zhuyin: 2, fix: 2, choose: 2, radical: 2, poly: 1, reading: 2, sentence: 1 }
+      ? { write: 5, form: 2, strokes: 1, fill: 1, choose: 2, extra: 1, antonym: 1, phrase: 2 }
       : total <= 25
-        ? { write: 5, zhuyin: 3, fix: 3, choose: 3, radical: 3, poly: 2, reading: 4, sentence: 2 }
-        : { write: 8, zhuyin: 5, fix: 5, choose: 5, radical: 5, poly: 3, reading: 6, sentence: 3 };
+        ? { write: 7, form: 3, strokes: 2, fill: 2, choose: 4, extra: 2, antonym: 2, phrase: 3 }
+        : { write: 12, form: 4, strokes: 3, fill: 3, choose: 6, extra: 3, antonym: 3, phrase: 6 };
     function add(q) { if (q) qs.push(q); }
-    // 一、看注音寫國字
-    takeSome(pool.words.concat(pool.idioms), plan.write, used, function (x) { return 'w' + x.w; }).forEach(function (x) {
+    var idiomNotes = pool.idioms.filter(function (x) { return x.mean; });
+    focus.forEach(function (x) {
+      (x.f.idioms || []).forEach(function (it) {
+        if (!idiomNotes.some(function (y) { return y.w === it.w; }))
+          idiomNotes.push({ w: it.w, lesson: x.lesson, mean: it.mean, ex: it.ex });
+      });
+    });
+    // 一、寫出國字和注音：句子裡給注音寫國字、給國字選注音，混著考
+    var sentCand = idiomNotes.filter(function (x) { return x.ex && x.ex.indexOf(x.w) >= 0; });
+    var nSent = Math.min(plan.write - 2, sentCand.length);
+    takeSome(sentCand, Math.max(0, nSent), used, function (x) { return 'sw' + x.w; }).forEach(function (x, i) {
+      if (i % 3 === 2) {
+        // 給國字，選注音（句中標出來的字）
+        var cs = chs(x.w), at = Math.floor(Math.random() * cs.length), ans = wordZy(x.w)[at];
+        if (!ans) return;
+        var opts = [ans];
+        for (var k = 0; k < 20 && opts.length < 4; k++) {
+          var d = mutateZy([ans]); if (opts.indexOf(d) < 0) opts.push(d);
+        }
+        if (opts.length < 4) return;
+        add({ sec: 'write', type: 'choice', word: x.w, ch: cs[at], lesson: x.lesson.id,
+          prompt: x.ex, sub: '「' + x.w + '」裡的「' + cs[at] + '」注音是哪一個？',
+          opts: shuffle(opts), ans: ans, explain: x.w + '的「' + cs[at] + '」讀作 ' + ans + '。' });
+      } else {
+        add({ sec: 'write', type: 'write', word: x.w, lesson: x.lesson.id,
+          prompt: x.ex.split(x.w).join('＿＿＿＿'), sub: '看注音，把空格裡的國字寫出來。' });
+      }
+    });
+    takeSome(pool.words.concat(pool.idioms), plan.write - qs.length, used, function (x) { return 'w' + x.w; }).forEach(function (x) {
       add({ sec: 'write', type: 'write', word: x.w, lesson: x.lesson.id, prompt: '看注音，把國字寫出來。' });
     });
-    // 二、看國字寫注音
-    takeSome(pool.words.concat(pool.idioms).filter(function (x) { return wordZy(x.w).every(Boolean); }), plan.zhuyin, used, function (x) { return 'z' + x.w; }).forEach(function (x) {
-      var zs = wordZy(x.w);
-      var ans = zs.join(' '), opts = [ans];
-      for (var i = 0; i < 12 && opts.length < 4; i++) {
-        var d = mutateZy(zs);
-        if (opts.indexOf(d) < 0) opts.push(d);
-      }
-      if (opts.length < 4) return;
-      add({ sec: 'zhuyin', type: 'choice', word: x.w, lesson: x.lesson.id, prompt: '「' + x.w + '」的注音是哪一個？', opts: shuffle(opts), ans: ans });
-    });
-    // 三、改錯字
-    var fixCand = pool.words.concat(pool.idioms).filter(function (x) {
-      return chs(x.w).some(function (c) { return (window.CONFUSE && CONFUSE[c]) || (window.HOMO && HOMO[c]); });
-    });
-    takeSome(fixCand, plan.fix, used, function (x) { return 'f' + x.w; }).forEach(function (x) {
-      var cs = chs(x.w), at = -1, wrongs = [];
-      shuffle(cs.map(function (_, i) { return i; })).forEach(function (i) {
-        if (at >= 0) return;
-        var w = chs(((window.CONFUSE || {})[cs[i]] || '') + ((window.HOMO || {})[cs[i]] || ''))
-          .filter(function (c) { return cs.indexOf(c) < 0; });
-        if (w.length) { at = i; wrongs = w; }
+    // 二、字形比較：相同處＋造詞
+    var pairCand = [];
+    focus.forEach(function (x) { (x.f.pairs || []).forEach(function (p) { pairCand.push({ chars: p.chars, words: p.words, common: p.common, lesson: x.lesson }); }); });
+    ls.forEach(function (l) {
+      l.chars.forEach(function (c) {
+        chs((window.CONFUSE || {})[c] || '').forEach(function (d) {
+          if (pairCand.some(function (p) { return p.chars.indexOf(c) >= 0 && p.chars.indexOf(d) >= 0; })) return;
+          pairCand.push({ chars: [c, d], words: null, lesson: l });
+        });
       });
-      if (at < 0) return;
-      var bad = cs.slice(); bad[at] = wrongs[0];
-      var sentence = x.ex && x.ex.indexOf(x.w) >= 0 ? x.ex.split(x.w).join(bad.join('')) : '';
-      var opts = shuffle([cs[at]].concat(pickSome(wrongs.slice(1).concat(chs((window.CONFUSE || {})[cs[at]] || '')).filter(function (c, i, a) { return a.indexOf(c) === i; }), 3, cs)));
-      if (opts.length < 4) opts = opts.concat(pickSome(pool.chars, 4 - opts.length, opts.concat(cs)));
-      opts = opts.filter(function (c, i, a) { return a.indexOf(c) === i; });
-      add({ sec: 'fix', type: 'choice', word: x.w, ch: cs[at], lesson: x.lesson.id,
-        prompt: '下面圈起來的字寫錯了，正確的字是哪一個？',
-        display: sentence || bad.join(''), markAt: sentence ? sentence.indexOf(bad.join('')) + at : at,
-        opts: shuffle(opts.slice(0, 4)), ans: cs[at], explain: '正確寫法是「' + x.w + '」。' });
     });
-    // 四、選詞與詞義（成語填空／看解釋選成語）
-    var idiomNotes = pool.idioms.filter(function (x) { return x.mean; });
-    takeSome(idiomNotes, plan.choose, used, function (x) { return 'c' + x.w; }).forEach(function (x, i) {
+    pairCand = pairCand.filter(function (p) {
+      var wa = (p.words && p.words[p.chars[0]]) || wordsWith(p.chars[0], p.lesson)[0];
+      var wb = (p.words && p.words[p.chars[1]]) || wordsWith(p.chars[1], p.lesson)[0];
+      return p.common || (wa && wb);
+    });
+    takeSome(pairCand, plan.form, used, function (p) { return 'pair' + p.chars.join(''); }).forEach(function (p, i) {
+      var a = p.chars[0], b = p.chars[1];
+      if (i % 2 === 0 && p.common) {
+        var ans = p.common;
+        var others = pickSome(pool.chars.concat(['雨', '艮', '又', '意', '巛', '月', '心', '足', '木', '言']), 3, [ans, a, b]);
+        add({ sec: 'form', type: 'choice', ch: a, lesson: p.lesson.id,
+          prompt: '「' + a + '」和「' + b + '」相同的地方是哪一個？',
+          opts: shuffle([ans].concat(others)),
+          ans: ans, explain: a + '和' + b + '都有「' + ans + '」。' });
+      } else {
+        var wa = p.words && p.words[a] && p.words[a][0], wb = p.words && p.words[b] && p.words[b][0];
+        if (!wa) wa = wordsWith(a, p.lesson)[0];
+        if (!wb) wb = wordsWith(b, p.lesson)[0];
+        if (!wa || !wb) return;
+        var fakeA = wa.split(a).join(b), fakeB = wb.split(b).join(a);
+        add({ sec: 'form', type: 'choice', ch: a, lesson: p.lesson.id,
+          prompt: '哪一組造詞兩個都寫對了？',
+          opts: shuffle([wa + '、' + wb, fakeA + '、' + wb, wa + '、' + fakeB, fakeA + '、' + fakeB]),
+          ans: wa + '、' + wb, explain: '正確的是「' + wa + '」和「' + wb + '」。' });
+      }
+    });
+    // 三、筆畫數和造詞
+    takeSome(pool.chars.filter(function (c) { return charMeta(c).s; }), plan.strokes, used, function (c) { return 'st' + c; }).forEach(function (c) {
+      var s = +charMeta(c).s, w = wordsWith(c, null)[0] || '';
+      var opts = shuffle([s, s + 1, s - 1, s + 2].map(function (n) { return n + ' 畫'; }));
+      add({ sec: 'strokes', type: 'choice', word: w, ch: c, lesson: '',
+        prompt: '「' + c + '」一共有幾畫？' + (w ? '（例如「' + w + '」）' : ''),
+        opts: opts, ans: s + ' 畫', explain: c + '一共 ' + s + ' 畫' + (w ? '，可以造詞「' + w + '」' : '') + '。' });
+    });
+    // 四、選字填寫：兩個空格，選一組形近字
+    takeSome(pairCand, plan.fill, used, function (p) { return 'fill' + p.chars.join(''); }).forEach(function (p) {
+      var a = p.chars[0], b = p.chars[1];
+      var wa = (p.words && p.words[a] && p.words[a][0]) || wordsWith(a, p.lesson)[0];
+      var wb = (p.words && p.words[b] && p.words[b][0]) || wordsWith(b, p.lesson)[0];
+      if (!wa || !wb) return;
+      var opts = shuffle([a + '、' + b, b + '、' + a, a + '、' + a, b + '、' + b]);
+      add({ sec: 'fill', type: 'choice', ch: a, lesson: p.lesson.id,
+        prompt: '「' + wa.split(a).join('＿') + '」和「' + wb.split(b).join('＿') + '」，空格依序填哪兩個字？',
+        opts: opts, ans: a + '、' + b, explain: '正確的是「' + wa + '」和「' + wb + '」。' });
+    });
+    // 五、選擇題：課文理解、詞義、成語用法、破音字
+    var factCand = [];
+    focus.forEach(function (x) { (x.f.facts || []).forEach(function (f) { factCand.push({ f: f, lesson: x.lesson }); }); });
+    var nFact = Math.min(plan.choose, factCand.length, Math.max(1, Math.ceil(plan.choose / 2)));
+    takeSome(factCand, nFact, used, function (x) { return 'fact' + x.f.q; }).forEach(function (x) {
+      add({ sec: 'choose', type: 'choice', lesson: x.lesson.id, prompt: x.f.q,
+        opts: shuffle(x.f.opts.slice()), ans: x.f.ans, explain: x.f.explain });
+    });
+    takeSome(idiomNotes, plan.choose - qs.filter(function (q) { return q.sec === 'choose'; }).length, used, function (x) { return 'c' + x.w; }).forEach(function (x, i) {
       var others = pickSome(idiomNotes.map(function (y) { return y.w; }), 3, [x.w]);
       if (others.length < 3) return;
       if (i % 2 === 0 && x.ex && x.ex.indexOf(x.w) >= 0) {
@@ -2344,64 +2413,74 @@
           opts: shuffle(others.concat([x.w])), ans: x.w, explain: x.w + '：' + x.mean });
       }
     });
-    // 五、部首與造詞
-    var radChars = pool.chars.filter(function (c) { return charMeta(c).r && charMeta(c).r !== c; });
-    takeSome(radChars, Math.ceil(plan.radical / 2), used, function (c) { return 'r' + c; }).forEach(function (c) {
-      var m = charMeta(c), parts = ((ZY.chars[c] || {}).p || []).filter(function (x) { return x !== m.r; });
-      var opts = shuffle([m.r].concat(pickSome(parts.concat(radPool()).filter(function (c, i, a) { return a.indexOf(c) === i; }), 3, [m.r])));
-      if (opts.length < 4) return;
-      var w = wordsWith(c, null)[0] || '';
-      add({ sec: 'radical', type: 'choice', word: w, ch: c, lesson: '', prompt: '「' + c + '」的部首是哪一個？', opts: opts, ans: m.r,
-        explain: c + '是「' + m.r + '」部' + (w ? '，例如「' + w + '」' : '') + '。' });
-    });
-    takeSome(pool.words.filter(function (x) { return chs(x.w).some(function (c) { return chs(((window.CONFUSE || {})[c] || '') + ((window.HOMO || {})[c] || '')).filter(function (y, i, a) { return chs(x.w).indexOf(y) < 0 && a.indexOf(y) === i; }).length >= 3; }); }), Math.floor(plan.radical / 2), used, function (x) { return 'm' + x.w; }).forEach(function (x) {
-      var cs = chs(x.w), at = cs.findIndex(function (c) { return (window.CONFUSE && CONFUSE[c]) || (window.HOMO && HOMO[c]); });
-      if (at < 0) return;
-      var wrongs = chs(((window.CONFUSE || {})[cs[at]] || '') + ((window.HOMO || {})[cs[at]] || ''))
-        .filter(function (c, i, a) { return cs.indexOf(c) < 0 && a.indexOf(c) === i; }).slice(0, 3)
-        .map(function (c) { var b = cs.slice(); b[at] = c; return b.join(''); });
-      if (wrongs.length < 3) return;
-      add({ sec: 'radical', type: 'choice', word: x.w, ch: cs[at], lesson: x.lesson.id,
-        prompt: '哪一個語詞寫對了？', opts: shuffle(wrongs.concat([x.w])), ans: x.w, explain: '正確寫法是「' + x.w + '」。' });
-    });
-    // 六、破音字
+    // 破音字併入選擇題（重點整理有就優先）
     var polyCand = [];
+    focus.forEach(function (x) {
+      (x.f.poly || []).forEach(function (p) {
+        p.readings.forEach(function (r) {
+          r.words.forEach(function (w) { polyCand.push({ c: p.ch, w: w, ans: r.zy, lesson: x.lesson }); });
+        });
+      });
+    });
     ls.forEach(function (l) {
       l.chars.forEach(function (c) {
         var m = charMeta(c); if (!m.zy || m.zy.length < 2) return;
-        var w = l.words.concat(pool.words.map(function (x) { return x.w; })).filter(function (x) { return x.indexOf(c) >= 0; })[0];
-        if (w) polyCand.push({ c: c, w: w, lesson: l });
+        var w = l.words.filter(function (x) { return x.indexOf(c) >= 0; })[0];
+        if (w) polyCand.push({ c: c, w: w, ans: wordZy(w)[chs(w).indexOf(c)], lesson: l });
       });
     });
-    takeSome(polyCand, plan.poly, used, function (x) { return 'p' + x.c; }).forEach(function (x) {
-      var at = chs(x.w).indexOf(x.c), ans = wordZy(x.w)[at];
-      var opts = shuffle([ans].concat(pickSome(charMeta(x.c).zy, 3, [ans])));
-      for (var mi = 0; mi < 20 && opts.length < 4; mi++) { var d = mutateZy([ans]); if (opts.indexOf(d) < 0) opts.push(d); }
-      if (opts.length < 4 || !ans) return;
-      add({ sec: 'poly', type: 'choice', word: x.w, ch: x.c, lesson: x.lesson.id,
-        prompt: '「' + x.w + '」裡的「' + x.c + '」讀作哪一個？', opts: shuffle(opts), ans: ans,
-        explain: x.w + '的「' + x.c + '」讀作 ' + ans + '。' });
+    if (qs.filter(function (q) { return q.sec === 'choose'; }).length < plan.choose) {
+      takeSome(polyCand, 1, used, function (x) { return 'p' + x.c + x.w; }).forEach(function (x) {
+        var opts = shuffle([x.ans].concat(pickSome(charMeta(x.c).zy || [], 3, [x.ans])));
+        for (var k = 0; k < 20 && opts.length < 4; k++) {
+          var d = mutateZy([x.ans]); if (opts.indexOf(d) < 0) opts.push(d);
+        }
+        if (opts.length < 4 || !x.ans) return;
+        add({ sec: 'choose', type: 'choice', word: x.w, ch: x.c, lesson: x.lesson.id,
+          prompt: '「' + x.w + '」裡的「' + x.c + '」讀作哪一個？', opts: shuffle(opts), ans: x.ans,
+          explain: x.w + '的「' + x.c + '」讀作 ' + x.ans + '。' });
+      });
+    }
+    // 六、圈出多餘的字詞
+    takeSome(sentCand, plan.extra, used, function (x) { return 'ex' + x.w; }).forEach(function (x) {
+      var cs = chs(x.ex), at = x.ex.indexOf(x.w) + 1;
+      var extraCh = pickSome(pool.chars, 1, cs)[0] || '的';
+      var display = cs.slice(0, at).join('') + extraCh + cs.slice(at).join('');
+      var opts = shuffle([extraCh].concat(pickSome(cs.filter(function (c, k, arr) { return HAN.test(c) && arr.indexOf(c) === k; }), 3, [extraCh])));
+      if (opts.length < 4) return;
+      add({ sec: 'extra', type: 'choice', word: x.w, lesson: x.lesson.id,
+        prompt: display, sub: '這句話裡多了一個字，是哪一個？',
+        opts: opts, ans: extraCh, explain: '把「' + extraCh + '」拿掉，句子就通順了。' });
     });
-    // 七、閱讀理解（看句子，選出成語的意思）
-    takeSome(idiomNotes.filter(function (x) { return x.ex && x.ex.indexOf(x.w) >= 0; }), plan.reading, used, function (x) { return 'd' + x.w; }).forEach(function (x) {
-      var others = pickSome(idiomNotes.map(function (y) { return y.mean; }), 3, [x.mean]);
-      if (others.length < 3) return;
-      add({ sec: 'reading', type: 'choice', word: x.w, lesson: x.lesson.id,
-        prompt: x.ex, sub: '這句話裡「' + x.w + '」的意思最接近哪一個？',
-        opts: shuffle(others.concat([x.mean])), ans: x.mean, explain: x.w + '：' + x.mean });
+    // 七、意思相近／相反判斷
+    takeSome(ANTONYM_PAIRS, plan.antonym, used, function (p) { return 'ant' + p[0]; }).forEach(function (p) {
+      add({ sec: 'antonym', type: 'choice', word: p[0], lesson: '',
+        prompt: '「' + p[0] + '」和「' + p[1] + '」的意思是相近還是相反？',
+        opts: shuffle(['意思相近', '意思相反']), ans: '意思' + p[2],
+        explain: p[0] + '和' + p[1] + '意思' + p[2] + '。' });
     });
-    // 八、照樣寫句子・造句（家長批改）
-    var patterns = [
-      '照樣寫句子：不是……而是……',
-      '照樣寫句子：先……再……最後……',
-      '照樣寫句子：因為……所以……',
-      '照樣寫句子：一邊……一邊……',
-      '照樣寫句子：雖然……但是……'
+    // 八、短語・造句
+    var phraseQs = [
+      { prompt: '照樣寫短語：（寫）也（寫）（不完）→（　）也（　）（不完），空格填哪一個字？',
+        opts: ['說', '看', '聽', '讀'], ans: '說', explain: '「說也說不完」是照樣寫短語。' },
+      { prompt: '一（　）（內容豐富）的（書），空格填哪一個量詞？',
+        opts: ['本', '件', '位', '條'], ans: '本', explain: '書的量詞是「本」。' },
+      { prompt: '一（　）（色彩鮮豔）的（衣服），空格填哪一個量詞？',
+        opts: ['件', '本', '位', '顆'], ans: '件', explain: '衣服的量詞是「件」。' },
+      { prompt: '一（　）（和藹可親）的（老師），空格填哪一個量詞？',
+        opts: ['位', '本', '件', '隻'], ans: '位', explain: '老師的量詞是「位」。' }
     ];
-    takeSome(pool.idioms.concat(pool.words), plan.sentence, used, function (x) { return 's' + x.w; }).forEach(function (x, i) {
-      add({ sec: 'sentence', type: 'text', word: x.w, lesson: x.lesson.id,
-        prompt: i === 0 ? '用「' + x.w + '」造一個完整的句子。'
-          : patterns[(i - 1) % patterns.length] + '（句子裡要用「' + x.w + '」）',
+    var nPhrase = Math.max(1, plan.phrase - 1);
+    takeSome(phraseQs, nPhrase, used, function (q) { return 'ph' + q.prompt; }).forEach(function (q) {
+      add({ sec: 'phrase', type: 'choice', lesson: '', prompt: q.prompt,
+        opts: shuffle(q.opts.slice()), ans: q.ans, explain: q.explain });
+    });
+    var patterns = [];
+    focus.forEach(function (x) { (x.f.patterns || []).forEach(function (p) { patterns.push(p); }); });
+    if (!patterns.length) patterns = ['不是……而是……', '因為……所以……', '先……再……最後……'];
+    takeSome(pool.idioms.concat(pool.words), plan.phrase - qs.filter(function (q) { return q.sec === 'phrase'; }).length, used, function (x) { return 's' + x.w; }).forEach(function (x, i) {
+      add({ sec: 'phrase', type: 'text', word: x.w, lesson: x.lesson.id,
+        prompt: '照樣寫句子：' + patterns[i % patterns.length] + '（句子裡要用「' + x.w + '」）',
         sub: '寫完交卷後，請家長幫忙看一看。' });
     });
     // 題目不夠時，用看注音寫國字補滿
