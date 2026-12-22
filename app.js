@@ -861,8 +861,8 @@
     l.pool.forEach(function (t) {
       var k = kindOf(t);
       if (k === 'char') { o.char.push(t); return; }
-      if (bw && bw.indexOf(t) >= 0) { o.word.push(t); if (cc.indexOf(t) >= 0) o.circle.push(t); if (k === 'idiom') o.idiom.push(t); return; }
-      if (cc.indexOf(t) >= 0 || (k === 'word' && bw)) { o.circle.push(t); if (k === 'idiom') o.idiom.push(t); return; }
+      if (bw && bw.indexOf(t) >= 0) { o.word.push(t); if (cc.indexOf(t) >= 0) o.circle.push(t); return; }
+      if (cc.indexOf(t) >= 0 || (k === 'word' && bw)) { o.circle.push(t); return; }
       o[k].push(t);
     });
     return o;
