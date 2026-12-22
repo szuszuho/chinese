@@ -2330,3 +2330,8 @@ button .arr.r { margin: 0 -.3em 0 .1em; }
 .exam-nav .btn:disabled { opacity: .35; }
 
 .sheet.cf { z-index: 60; }
+
+/* v61：toast 不擋點擊；確認視窗永遠在最上層 */
+.toast { pointer-events: none; z-index: 30; }
+.sheet.cf { z-index: 60; touch-action: manipulation; }
+.exam-nav { z-index: 10; touch-action: manipulation; }

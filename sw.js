@@ -1,8 +1,16 @@
 // 離線快取：App 本體先存起來，沒網路也能練習
-var V = 'szp-v60';
-var FILES = ['./', 'index.html', 'style.css', 'app.js', 'judge.js', 'lib/hanzi-writer.min.js', 'data/confusables.js', 'data/optzy.js', 'data/extras.js', 'data/focus.js', 'data/lessons.js', 'data/radicals.js', 'data/strokes.js', 'data/zhuyin.js', 'manifest.webmanifest', 'icon-180.png', 'icon-192.png'];
+var V = 'szp-v61';
+// 與 index.html 的 ?v=61 一致，避免新舊版檔案混在一起
+var FILES = ['./', 'index.html', 'style.css?v=61', 'app.js?v=61', 'judge.js?v=61',
+  'lib/hanzi-writer.min.js', 'data/confusables.js?v=61', 'data/optzy.js?v=61',
+  'data/extras.js?v=61', 'data/focus.js?v=61', 'data/lessons.js?v=61',
+  'data/radicals.js?v=61', 'data/strokes.js?v=61', 'data/zhuyin.js?v=61',
+  'manifest.webmanifest', 'icon-180.png', 'icon-192.png'];
 self.addEventListener('install', function (e) {
-  e.waitUntil(caches.open(V).then(function (c) { return c.addAll(FILES); }).then(function () { return self.skipWaiting(); }));
+  // cache:'reload' 繞過 HTTP 快取，確保新版快取裡裝的是新版檔案
+  e.waitUntil(caches.open(V).then(function (c) {
+    return c.addAll(FILES.map(function (f) { return new Request(f, { cache: 'reload' }); }));
+  }).then(function () { return self.skipWaiting(); }));
 });
 self.addEventListener('activate', function (e) {
   e.waitUntil(caches.keys().then(function (ks) {
@@ -13,7 +21,13 @@ self.addEventListener('activate', function (e) {
 self.addEventListener('fetch', function (e) {
   if (e.request.method !== 'GET') return;
   e.respondWith(fetch(e.request, { cache: 'no-cache' }).then(function (r) {
-    if (r && (r.ok || r.type === 'opaque')) { var cp = r.clone(); caches.open(V).then(function (c) { c.put(e.request, cp); }); }
+    if (r && r.ok && new URL(e.request.url).origin === self.location.origin) {
+      var cp = r.clone(); caches.open(V).then(function (c) { c.put(e.request, cp); });
+    }
     return r;
-  }).catch(function () { return caches.match(e.request, { ignoreSearch: true }); }));
+  }).catch(function () {
+    return caches.match(e.request, { ignoreSearch: true }).then(function (hit) {
+      return hit || caches.match('index.html');
+    });
+  }));
 });

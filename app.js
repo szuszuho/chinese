@@ -1322,6 +1322,7 @@
   }
   // 確認視窗：大字只放問題，說明另一行，左邊「留下」右邊「做這件事」
   function confirmBox(msg, note, no, yes, onYes) {
+    document.querySelectorAll('.sheet.cf:not([id])').forEach(function (x) { x.remove(); });
     var s = document.createElement('div'); s.className = 'sheet cf';
     s.innerHTML = '<div class="sheet-card"><button class="sheet-x" type="button" aria-label="關閉"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button><h2></h2><p class="cf-note"></p><div class="cf-nav"><button class="btn" type="button"></button><button class="btn primary" type="button"></button></div></div>';
     s.querySelector('h2').textContent = msg; s.querySelector('.cf-note').textContent = note;
@@ -2743,8 +2744,10 @@
     $('examSetup').hidden = true;
     show('exam'); renderExam(); startExamTimer();
   }
+  var examSubmitting = false;
   function submitExam() {
-    if (!exam) return;
+    if (!exam || examSubmitting) return;
+    examSubmitting = true;
     clearInterval(examTimer);
     toast('交卷中，正在對答案……');
     var jobs = exam.qs.map(function (q, i) {
@@ -2758,7 +2761,9 @@
         var st = (a.strokes || [])[k] || [];
         if (a.skip && a.skip[k]) return { c: ch, ok: true, skip: true, s: [] };
         if (!st.length) return { c: ch, ok: false, s: [] };
-        return getCharData(ch).then(function (d) {
+        return Promise.race([getCharData(ch), new Promise(function (_, rej) {
+          setTimeout(function () { rej(0); }, 4000);
+        })]).then(function (d) {
           var r = level === 'strict' ? FreeJudge.judge(st, d.medians, FREE_LEN.strict)
             : FreeJudge.judgeShape(st, d.medians, FREE_LEN[level], ch, rivalMap());
           return { c: ch, ok: r.ok, s: st.map(compact) };
@@ -2789,7 +2794,8 @@
       examFrom = 'test';
       openExamReview(rec);
       speak(examScore(rec).pct >= 0.7 ? '好棒！' : '寫完了！');
-    }).catch(function () { toast('交卷時出了點問題，答案有留著，再按一次交卷'); });
+    }).catch(function () { toast('交卷時出了點問題，答案有留著，再按一次交卷'); })
+      .then(function () { examSubmitting = false; });
   }
   function examScore(rec) {
     var got = rec.qs.reduce(function (a, q) { return a + (q.got || 0); }, 0);
@@ -2909,14 +2915,16 @@
   $('btnExamCancel').addEventListener('click', function () { $('examSetup').hidden = true; });
   $('btnExamGo').addEventListener('click', startExam);
   $('btnExamResume').addEventListener('click', resumeExam);
-  $('btnExamPrev').addEventListener('click', function () { if (exam.i > 0) { exam.i--; renderExam(); saveExamDraft(); } });
+  $('btnExamPrev').addEventListener('click', function () { if (exam && exam.i > 0) { exam.i--; renderExam(); saveExamDraft(); } });
   $('btnExamNext').addEventListener('click', function () {
+    if (!exam) return;
     if (exam.i < exam.qs.length - 1) { exam.i++; renderExam(); saveExamDraft(); return; }
     var empty = exam.qs.filter(function (_, i) { return !examAnswered(i); }).length;
     confirmBox('要交卷了嗎？', empty ? '還有 ' + empty + ' 題還沒寫喔！' : '全部都寫好了！交卷後就能對答案。',
       empty ? '回去寫' : '再檢查一下', '交卷', submitExam);
   });
   $('btnExamBack').addEventListener('click', function () {
+    if (!exam) { openPapers(); return; }
     confirmBox('先不考了嗎？', '寫好的會留著，下次按「評量卷」可以繼續。', '繼續考', '先離開', function () {
       saveExamDraft(); clearInterval(examTimer); exam = null; openPapers();
     });
@@ -3155,6 +3163,9 @@
     });
     navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' }).then(function (reg) {
       reg.update().catch(function () {});
+      document.addEventListener('visibilitychange', function () {
+        if (!document.hidden) reg.update().catch(function () {});
+      });
     }).catch(function () {});
   }
 })();
