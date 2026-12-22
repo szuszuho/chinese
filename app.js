@@ -2306,9 +2306,10 @@
     });
     return { words: words, idioms: idioms, chars: chars };
   }
-  function takeSome(arr, n, used, keyFn) {
-    var out = [];
-    shuffle(arr).forEach(function (x) {
+  function takeSome(arr, n, used, keyFn, scoreFn) {
+    var out = [], cand = shuffle(arr);
+    if (scoreFn) cand.sort(function (a, b) { return scoreFn(b) - scoreFn(a); });
+    cand.forEach(function (x) {
       var k = keyFn ? keyFn(x) : x;
       if (out.length < n && !used[k]) { used[k] = 1; out.push(x); }
     });
@@ -2339,7 +2340,34 @@
     ['努力', '用功', '相近'], ['忽然', '突然', '相近'], ['馬上', '立刻', '相近'],
     ['喜歡', '喜愛', '相近'], ['朋友', '敵人', '相反']
   ];
-  function buildExam(ls, total) {
+  // 期末總複習加權：還不熟的字＋最近答錯的詞，組卷時優先選入（含這些字詞的題目排前面）
+  function examBoost() {
+    var chars = {}, words = {};
+    Object.keys(store.wrong || {}).forEach(function (c) { chars[c] = 1; });
+    (store.exams || []).slice(0, 5).forEach(function (r) {
+      (r.qs || []).forEach(function (q) {
+        if (q.ok !== false) return;
+        if (q.word) words[q.word] = 1;
+        if (q.ch) chars[q.ch] = 1;
+        (q.chars || []).forEach(function (c) { if (!c.ok) chars[c.c] = 1; });
+      });
+    });
+    (store.tests || []).slice(0, 10).forEach(function (r) {
+      (r.items || []).forEach(function (it) {
+        var bad = (it.chars || []).some(function (c) { return !c.ok && !c.skip; });
+        if (bad && it.w) words[it.w] = 1;
+      });
+    });
+    return { chars: chars, words: words };
+  }
+  function buildExam(ls, total, boost) {
+    function bScore(text) {
+      if (!boost || !text) return 0;
+      var n = boost.words[text] ? 3 : 0;
+      chs(text).forEach(function (c) { if (boost.chars[c]) n += 2; });
+      return n;
+    }
+    var bWord = function (x) { return bScore(x.w); };
     var pool = examPool(ls), used = {}, qs = [], focus = focusOf(ls);
     var plan = total <= 15
       ? { write: 5, form: 2, strokes: 1, fill: 1, choose: 2, extra: 1, antonym: 1, phrase: 2 }
@@ -2357,7 +2385,8 @@
     // 一、寫出國字和注音：句子裡給注音寫國字、給國字選注音，混著考
     var sentCand = idiomNotes.filter(function (x) { return x.ex && x.ex.indexOf(x.w) >= 0; });
     var nSent = Math.min(plan.write - 2, sentCand.length);
-    takeSome(sentCand, Math.max(0, nSent), used, function (x) { return 'sw' + x.w; }).forEach(function (x, i) {
+    takeSome(sentCand, Math.max(0, nSent), used, function (x) { return 'sw' + x.w; }, bWord).forEach(function (x, i) {
+      used['w' + x.w] = 1;
       if (i % 3 === 2) {
         // 給國字，選注音（句中標出來的字）
         var cs = chs(x.w), at = Math.floor(Math.random() * cs.length), ans = wordZy(x.w)[at];
@@ -2375,7 +2404,7 @@
           prompt: x.ex.split(x.w).join('＿＿＿＿'), sub: '看注音，把空格裡的國字寫出來。' });
       }
     });
-    takeSome(pool.words.concat(pool.idioms), plan.write - qs.length, used, function (x) { return 'w' + x.w; }).forEach(function (x) {
+    takeSome(pool.words.concat(pool.idioms), plan.write - qs.length, used, function (x) { return 'w' + x.w; }, bWord).forEach(function (x) {
       add({ sec: 'write', type: 'write', word: x.w, lesson: x.lesson.id, prompt: '看注音，把國字寫出來。' });
     });
     // 二、字形比較：相同處＋造詞
@@ -2394,7 +2423,7 @@
       var wb = (p.words && p.words[p.chars[1]]) || wordsWith(p.chars[1], p.lesson)[0];
       return p.common || (wa && wb);
     });
-    takeSome(pairCand, plan.form, used, function (p) { return 'pair' + p.chars.join(''); }).forEach(function (p, i) {
+    takeSome(pairCand, plan.form, used, function (p) { return 'pair' + p.chars.join(''); }, function (p) { return bScore(p.chars.join('')); }).forEach(function (p, i) {
       var a = p.chars[0], b = p.chars[1];
       if (i % 2 === 0 && p.common) {
         var ans = p.common;
@@ -2416,7 +2445,7 @@
       }
     });
     // 三、筆畫數和造詞
-    takeSome(pool.chars.filter(function (c) { return charMeta(c).s; }), plan.strokes, used, function (c) { return 'st' + c; }).forEach(function (c) {
+    takeSome(pool.chars.filter(function (c) { return charMeta(c).s; }), plan.strokes, used, function (c) { return 'st' + c; }, bScore).forEach(function (c) {
       var s = +charMeta(c).s, w = wordsWith(c, null)[0] || '';
       var opts = shuffle([s, s + 1, s - 1, s + 2].map(function (n) { return n + ' 畫'; }));
       add({ sec: 'strokes', type: 'choice', word: w, ch: c, lesson: '',
@@ -2424,7 +2453,7 @@
         opts: opts, ans: s + ' 畫', explain: c + '一共 ' + s + ' 畫' + (w ? '，可以造詞「' + w + '」' : '') + '。' });
     });
     // 四、選字填寫：兩個空格，選一組形近字
-    takeSome(pairCand, plan.fill, used, function (p) { return 'fill' + p.chars.join(''); }).forEach(function (p) {
+    takeSome(pairCand, plan.fill, used, function (p) { return 'fill' + p.chars.join(''); }, function (p) { return bScore(p.chars.join('')); }).forEach(function (p) {
       var a = p.chars[0], b = p.chars[1];
       var wa = (p.words && p.words[a] && p.words[a][0]) || wordsWith(a, p.lesson)[0];
       var wb = (p.words && p.words[b] && p.words[b][0]) || wordsWith(b, p.lesson)[0];
@@ -2442,7 +2471,7 @@
       add({ sec: 'choose', type: 'choice', lesson: x.lesson.id, prompt: x.f.q,
         opts: shuffle(x.f.opts.slice()), ans: x.f.ans, explain: x.f.explain });
     });
-    takeSome(idiomNotes, plan.choose - qs.filter(function (q) { return q.sec === 'choose'; }).length, used, function (x) { return 'c' + x.w; }).forEach(function (x, i) {
+    takeSome(idiomNotes, plan.choose - qs.filter(function (q) { return q.sec === 'choose'; }).length, used, function (x) { return 'c' + x.w; }, bWord).forEach(function (x, i) {
       var others = pickSome(idiomNotes.map(function (y) { return y.w; }), 3, [x.w]);
       if (others.length < 3) return;
       if (i % 2 === 0 && x.ex && x.ex.indexOf(x.w) >= 0) {
@@ -2472,7 +2501,7 @@
       });
     });
     if (qs.filter(function (q) { return q.sec === 'choose'; }).length < plan.choose) {
-      takeSome(polyCand, 1, used, function (x) { return 'p' + x.c + x.w; }).forEach(function (x) {
+      takeSome(polyCand, 1, used, function (x) { return 'p' + x.c + x.w; }, function (x) { return bScore(x.w); }).forEach(function (x) {
         var opts = shuffle([x.ans].concat(pickSome(charMeta(x.c).zy || [], 3, [x.ans])));
         for (var k = 0; k < 20 && opts.length < 4; k++) {
           var d = mutateZy([x.ans]); if (opts.indexOf(d) < 0) opts.push(d);
@@ -2484,7 +2513,7 @@
       });
     }
     // 六、圈出多餘的字詞
-    takeSome(sentCand, plan.extra, used, function (x) { return 'ex' + x.w; }).forEach(function (x) {
+    takeSome(sentCand, plan.extra, used, function (x) { return 'ex' + x.w; }, bWord).forEach(function (x) {
       var cs = chs(x.ex), at = x.ex.indexOf(x.w) + 1;
       var extraCh = pickSome(pool.chars, 1, cs)[0] || '的';
       var display = cs.slice(0, at).join('') + extraCh + cs.slice(at).join('');
@@ -2520,19 +2549,19 @@
     var patterns = [];
     focus.forEach(function (x) { (x.f.patterns || []).forEach(function (p) { patterns.push(p); }); });
     if (!patterns.length) patterns = ['不是……而是……', '因為……所以……', '先……再……最後……'];
-    takeSome(pool.idioms.concat(pool.words), plan.phrase - qs.filter(function (q) { return q.sec === 'phrase'; }).length, used, function (x) { return 's' + x.w; }).forEach(function (x, i) {
+    takeSome(pool.idioms.concat(pool.words), plan.phrase - qs.filter(function (q) { return q.sec === 'phrase'; }).length, used, function (x) { return 's' + x.w; }, bWord).forEach(function (x, i) {
       add({ sec: 'phrase', type: 'text', word: x.w, lesson: x.lesson.id,
         prompt: '照樣寫句子：' + patterns[i % patterns.length] + '（句子裡要用「' + x.w + '」）',
         sub: '寫完交卷後，請家長幫忙看一看。' });
     });
     // 題目不夠時，用看注音寫國字補滿
     if (qs.length < total) {
-      takeSome(pool.words.concat(pool.idioms), total - qs.length, used, function (x) { return 'w' + x.w; }).forEach(function (x) {
+      takeSome(pool.words.concat(pool.idioms), total - qs.length, used, function (x) { return 'w' + x.w; }, bWord).forEach(function (x) {
         add({ sec: 'write', type: 'write', word: x.w, lesson: x.lesson.id, prompt: '看注音，把國字寫出來。' });
       });
     }
     if (qs.length < total) {
-      takeSome(pool.chars, total - qs.length, used, function (c) { return 'wc' + c; }).forEach(function (c) {
+      takeSome(pool.chars, total - qs.length, used, function (c) { return 'wc' + c; }, bScore).forEach(function (c) {
         add({ sec: 'write', type: 'write', word: c, lesson: '', prompt: '看注音，把國字寫出來。' });
       });
     }
@@ -2589,15 +2618,25 @@
   function examTitle(ls) {
     return ls.map(function (l) { return l.no; }).join('、').replace(/課、第/g, '、') + ' 評量卷';
   }
-  function startExam() {
+  var FINAL_LESSONS = ['n3a-07', 'n3a-08', 'n3a-09', 'n3a-10', 'n3a-11', 'n3a-12'];
+  function startFinalExam() {
+    examPick = FINAL_LESSONS.filter(function (id) {
+      return bookLessons().some(function (l) { return l.id === id; });
+    });
+    examPreset = 1;
+    startExam(true);
+  }
+  function startExam(finalMode) {
     var ls = examLessons(); if (!ls.length) return;
     lsSet('szp-exam-lessons', JSON.stringify(examPick));
     lsSet('szp-exam-preset', String(examPreset));
-    var p = EXAM_PRESETS[examPreset], qs = buildExam(ls, p.n);
+    var p = EXAM_PRESETS[examPreset], qs = buildExam(ls, p.n, finalMode ? examBoost() : null);
     if (!qs.length) { toast('這幾課還沒有足夠的題目'); return; }
     cur.lesson = mixLesson(ls);
     exam = { qs: qs, i: 0, ans: qs.map(function () { return {}; }), lessons: examPick.slice(),
-      title: examTitle(ls), preset: p.name, remain: p.min * 60, started: Date.now() };
+      title: finalMode ? '期末總複習' : examTitle(ls),
+      preset: finalMode ? '期末總複習・' + p.name : p.name,
+      mode: finalMode ? 'final' : '', remain: p.min * 60, started: Date.now() };
     $('examSetup').hidden = true;
     show('exam'); renderExam(); startExamTimer(); saveExamDraft();
   }
@@ -2720,7 +2759,7 @@
   function saveExamDraft() {
     if (!exam) return;
     var o = { t: Date.now(), qs: exam.qs, i: exam.i, lessons: exam.lessons, title: exam.title,
-      preset: exam.preset, remain: exam.remain,
+      preset: exam.preset, mode: exam.mode || '', remain: exam.remain,
       ans: exam.ans.map(function (a) {
         return { pick: a.pick, text: a.text, skip: a.skip, strokes: (a.strokes || []).map(function (s) { return s.map(compact); }) };
       }) };
@@ -2740,7 +2779,7 @@
     var ls = examLessons();
     cur.lesson = ls.length ? mixLesson(ls) : cur.lesson;
     exam = { qs: o.qs, i: o.i || 0, ans: o.ans, lessons: o.lessons, title: o.title,
-      preset: o.preset, remain: Math.max(60, o.remain || 600), started: Date.now() };
+      preset: o.preset, mode: o.mode || '', remain: Math.max(60, o.remain || 600), started: Date.now() };
     $('examSetup').hidden = true;
     show('exam'); renderExam(); startExamTimer();
   }
@@ -2775,7 +2814,7 @@
       });
     });
     Promise.all(jobs).then(function (qs) {
-      var rec = { id: 'e' + Date.now(), t: Date.now(), title: exam.title, preset: exam.preset,
+      var rec = { id: 'e' + Date.now(), t: Date.now(), title: exam.title, preset: exam.preset, mode: exam.mode || '',
         lessons: exam.lessons, qs: qs };
       qs.forEach(function (q) {
         if (q.type === 'write') q.chars.forEach(function (c) { applyWrong(c.c, c.ok); });
@@ -2913,7 +2952,8 @@
   $('btnExam').addEventListener('click', function () { openExamSetup(); });
   $('btnExamHome').addEventListener('click', function () { openExamSetup(); });
   $('btnExamCancel').addEventListener('click', function () { $('examSetup').hidden = true; });
-  $('btnExamGo').addEventListener('click', startExam);
+  $('btnExamGo').addEventListener('click', function () { startExam(false); });
+  $('btnFinalExam').addEventListener('click', startFinalExam);
   $('btnExamResume').addEventListener('click', resumeExam);
   $('btnExamPrev').addEventListener('click', function () { if (exam && exam.i > 0) { exam.i--; renderExam(); saveExamDraft(); } });
   $('btnExamNext').addEventListener('click', function () {

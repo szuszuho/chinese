@@ -90,6 +90,7 @@ h1 { margin: 0; font-family: var(--font-kai); font-size: 30px; letter-spacing: .
 .btn.back { padding-left: 4px; }
 .btn.danger { color: var(--stamp); border-color: var(--stamp-soft); }
 .btn.big { min-height: 58px; font-size: 19px; padding: 0 26px; }
+.btn.final-exam { width: 100%; margin: 4px 0 8px; background: var(--stamp-soft); border-color: var(--stamp); color: var(--stamp); font-weight: 700; }
 .btn[disabled] { opacity: .35; pointer-events: none; }
 
 /* ---- 首頁：模式切換 ---- */
