@@ -1842,22 +1842,22 @@ details.extra-group > summary b { min-width: 0; }
 .rv-legend .c.kn .m { color: var(--ok); font-size: 9px; border: 1px solid var(--ok); border-radius: 50%; width: 13px; height: 13px; display: grid; place-items: center; top: -5px; right: -5px; background: var(--card); }
 .rs-note { margin: 8px 0 0; font-size: 13px; color: var(--ink-soft); }
 /* 題目卡：兩欄，一行最多 5 格 */
-#review .review-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-#review .rv-row { flex-wrap: wrap; gap: 8px; }
-#review .rv-cell, #review .rv-cell.miss { grid-template-columns: auto; justify-items: start; align-items: start; row-gap: 4px; }
+:is(#review, #examReview) .review-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+:is(#review, #examReview) .rv-row { flex-wrap: wrap; gap: 8px; }
+:is(#review, #examReview) .rv-cell, :is(#review, #examReview) .rv-cell.miss { grid-template-columns: auto; justify-items: start; align-items: start; row-gap: 4px; }
 .rv-bx { display: flex; align-items: stretch; }
-#review .rv-box { width: 80px; height: 80px; }
+:is(#review, #examReview) .rv-box { width: 80px; height: 80px; }
 .rv-zy { width: 20px; box-sizing: border-box; border: 2px solid var(--grid-soft); border-left: 0; background: var(--card); display: grid; place-items: center; }
 .rv-zy .zy { font-size: 11px; color: var(--ink); }
 .rv-cell.miss .rv-zy .zy { color: var(--stamp); }
 .rv-cell.given .rv-zy .zy { color: var(--ink-soft); opacity: .6; }
-#review .rv-mark { right: -5px; top: -8px; }
-#review .rv-cell.miss .rv-mark { right: -8px; }
-#review .rv-cell.ok .rv-mark { color: var(--ok); }
-#review .rv-cell.skip .rv-box { border-style: dashed; border-color: var(--ok); }
-#review .rv-ans, #review .rv-cell.miss .rv-ans { width: 80px; height: 36px; padding: 0; display: flex; justify-content: center; align-items: center; }
-#review .rv-ch, #review .rv-cell.miss .rv-ch { font-size: 24px; line-height: 1; }
-#review .rv-cell.given .rv-ans { display: none; }
+:is(#review, #examReview) .rv-mark { right: -5px; top: -8px; }
+:is(#review, #examReview) .rv-cell.miss .rv-mark { right: -8px; }
+:is(#review, #examReview) .rv-cell.ok .rv-mark { color: var(--ok); }
+:is(#review, #examReview) .rv-cell.skip .rv-box { border-style: dashed; border-color: var(--ok); }
+:is(#review, #examReview) .rv-ans, :is(#review, #examReview) .rv-cell.miss .rv-ans { width: 80px; height: 36px; padding: 0; display: flex; justify-content: center; align-items: center; }
+:is(#review, #examReview) .rv-ch, :is(#review, #examReview) .rv-cell.miss .rv-ch { font-size: 24px; line-height: 1; }
+:is(#review, #examReview) .rv-cell.given .rv-ans { display: none; }
 .rv-fx { position: relative; width: 80px; height: 34px; display: grid; place-items: center; color: var(--fixblue); }
 .rv-fx .ink-svg { position: static; width: 34px; height: 34px; }
 .rv-fx .ink-svg path { stroke: var(--fixblue); stroke-width: 7; }
@@ -1865,15 +1865,15 @@ details.extra-group > summary b { min-width: 0; }
 .rad-sec { margin: 18px 0 8px; padding: 16px; border-radius: var(--r); background: var(--card); border: 1.5px solid var(--line); }
 .rad-sec .qc:not(.x) { background: var(--bg, #f7f3ee); }
 @media (max-width: 600px) {
-  #review .review-grid { grid-template-columns: 1fr; }
+  :is(#review, #examReview) .review-grid { grid-template-columns: 1fr; }
   #review .review-head { flex-wrap: wrap; }
   #review .result-stamp.small { width: 72px; height: 72px; font-size: 20px; }
   .sl b { font-size: 26px; }
-  #review .rv-box { width: 58px; height: 58px; }
-  #review .rv-box .rv-plain { font-size: 40px; }
+  :is(#review, #examReview) .rv-box { width: 58px; height: 58px; }
+  :is(#review, #examReview) .rv-box .rv-plain { font-size: 40px; }
   .rv-zy { width: 16px; } .rv-zy .zy { font-size: 9px; }
-  #review .rv-mark { font-size: 22px; }
-  #review .rv-ans, #review .rv-cell.miss .rv-ans, .rv-fx { width: 58px; }
+  :is(#review, #examReview) .rv-mark { font-size: 22px; }
+  :is(#review, #examReview) .rv-ans, :is(#review, #examReview) .rv-cell.miss .rv-ans, .rv-fx { width: 58px; }
   .rv-fx .ink-svg { width: 30px; height: 30px; }
 }
 
@@ -2198,42 +2198,42 @@ button .arr.r { margin: 0 -.3em 0 .1em; }
 #edItems { font-size: 17px !important; line-height: 1.7 !important; }
 
 /* v49 考卷夾：合併考卡片跟課主頁一樣、視窗跟考圈詞設定一樣 */
-#mixLessons { grid-template-columns: repeat(4, minmax(0, 1fr)); }
-#mixLessons { display: grid !important; gap: 10px !important; background: none !important; padding: 0 !important; border: 0 !important; margin-top: 6px; }
-#mixLessons { grid-template-columns: repeat(5, minmax(0, 1fr)) !important; }
-#mixLessons .chip { display: block !important; position: relative; text-align: center !important; background: var(--card) !important; color: var(--ink) !important; border: 1.5px solid var(--line) !important; border-radius: 16px !important; box-shadow: none !important; height: auto !important; min-height: 0 !important; font-weight: 400 !important; }
-#mixLessons .chip { height: 96px !important; padding: 12px 6px 10px !important; box-sizing: border-box; }
-#mixLessons .chip b { display: block; font-size: 18px !important; font-weight: 700 !important; color: var(--ink) !important; white-space: nowrap; }
-#mixLessons .chip b { font-size: 17px !important; }
-#mixLessons .chip small { display: block; margin-top: 3px; font-size: 13px !important; font-weight: 400 !important; color: var(--ink-soft) !important; }
-#mixLessons .chip b::before, #mixLessons .chip b::after { content: none !important; display: none !important; }
-#mixLessons .chip::before { content: '' !important; display: block !important; width: 22px !important; height: 22px !important; margin: 0 auto 6px !important; box-sizing: border-box; border-radius: 50% !important; border: 1.5px solid var(--grid-soft) !important; background: var(--card) !important; }
-#mixLessons .chip.on { border-color: color-mix(in srgb, var(--grid) 70%, var(--line)) !important; background: color-mix(in srgb, var(--grid) 7%, var(--card)) !important; }
-#mixLessons .chip.on::before { border: 0 !important; background: color-mix(in srgb, var(--grid) 75%, #3a2a1c) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6.5 12.5l3.5 3.5 7.5-8'/%3E%3C/svg%3E") center/16px no-repeat !important; }
-#mixLessons .chip:disabled { opacity: .45; }
-#mixLessons { grid-template-columns: repeat(4, minmax(0, 1fr)) !important; }
-#mixLessons .chip small { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-@media (orientation: portrait), (max-width: 900px) { #mixLessons { grid-template-columns: repeat(3, minmax(0, 1fr)) !important; gap: 8px !important; } #mixLessons .chip { height: 90px !important; padding: 10px 4px 8px !important; } #mixLessons .chip b { font-size: 16px !important; } }
+#mixLessons, #examLessons { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+#mixLessons, #examLessons { display: grid !important; gap: 10px !important; background: none !important; padding: 0 !important; border: 0 !important; margin-top: 6px; }
+#mixLessons, #examLessons { grid-template-columns: repeat(5, minmax(0, 1fr)) !important; }
+:is(#mixLessons, #examLessons, #examPresets) .chip { display: block !important; position: relative; text-align: center !important; background: var(--card) !important; color: var(--ink) !important; border: 1.5px solid var(--line) !important; border-radius: 16px !important; box-shadow: none !important; height: auto !important; min-height: 0 !important; font-weight: 400 !important; }
+:is(#mixLessons, #examLessons, #examPresets) .chip { height: 96px !important; padding: 12px 6px 10px !important; box-sizing: border-box; }
+:is(#mixLessons, #examLessons, #examPresets) .chip b { display: block; font-size: 18px !important; font-weight: 700 !important; color: var(--ink) !important; white-space: nowrap; }
+:is(#mixLessons, #examLessons, #examPresets) .chip b { font-size: 17px !important; }
+:is(#mixLessons, #examLessons, #examPresets) .chip small { display: block; margin-top: 3px; font-size: 13px !important; font-weight: 400 !important; color: var(--ink-soft) !important; }
+:is(#mixLessons, #examLessons, #examPresets) .chip b::before, :is(#mixLessons, #examLessons, #examPresets) .chip b::after { content: none !important; display: none !important; }
+:is(#mixLessons, #examLessons, #examPresets) .chip::before { content: '' !important; display: block !important; width: 22px !important; height: 22px !important; margin: 0 auto 6px !important; box-sizing: border-box; border-radius: 50% !important; border: 1.5px solid var(--grid-soft) !important; background: var(--card) !important; }
+:is(#mixLessons, #examLessons, #examPresets) .chip.on { border-color: color-mix(in srgb, var(--grid) 70%, var(--line)) !important; background: color-mix(in srgb, var(--grid) 7%, var(--card)) !important; }
+:is(#mixLessons, #examLessons, #examPresets) .chip.on::before { border: 0 !important; background: color-mix(in srgb, var(--grid) 75%, #3a2a1c) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6.5 12.5l3.5 3.5 7.5-8'/%3E%3C/svg%3E") center/16px no-repeat !important; }
+:is(#mixLessons, #examLessons, #examPresets) .chip:disabled { opacity: .45; }
+#mixLessons, #examLessons { grid-template-columns: repeat(4, minmax(0, 1fr)) !important; }
+:is(#mixLessons, #examLessons, #examPresets) .chip small { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+@media (orientation: portrait), (max-width: 900px) { #mixLessons, #examLessons { grid-template-columns: repeat(3, minmax(0, 1fr)) !important; gap: 8px !important; } :is(#mixLessons, #examLessons, #examPresets) .chip { height: 90px !important; padding: 10px 4px 8px !important; } :is(#mixLessons, #examLessons, #examPresets) .chip b { font-size: 16px !important; } }
 .papers-acts { margin: 8px 0 14px; }
 @media (max-width: 600px) { .papers-acts { grid-template-columns: 1fr; } }
 /* 合併考視窗：套考圈詞設定的樣式 */
-#mixSetup .sheet-card { gap: 12px; }
-#mixSetup .sheet-card { width: min(720px, 100%); }
-#mixSetup h2 { margin-bottom: 0; }
-#mixSetup .sheet-sub { margin: 2px 0 6px; font-size: 14px; color: var(--ink-soft); }
-#mixSetup .sheet-sec { margin-top: 18px; }
-#mixSetup [hidden] { display: none !important; }
-#mixSetup .nav { margin-top: 16px; }
-#mixSetup .opt-sw { margin-top: 16px; border: 0; border-radius: 0; overflow: visible; }
-#mixSetup .opt-sw .opt-row { padding: 9px 2px !important; border-top: 1px solid var(--line); }
-#mixSetup .opt-sw .opt-row:last-child { border-bottom: 1px solid var(--line); }
-#mixSetup .opt-sw .opt-row[hidden] { display: none !important; }
-#mixSetup .opt-sw .opt-row b { font-size: 16px; font-weight: 400; }
-#mixSetup .opt-sw .opt-row b small { display: inline; margin-left: 6px; font-size: 13px; font-weight: 400; color: var(--ink-soft); }
-#mixSetup .opt-sw .switch { width: 42px !important; height: 24px !important; }
-#mixSetup .opt-sw .switch::after { width: 18px; height: 18px; }
-#mixSetup .opt-sw .switch:checked { background: color-mix(in srgb, var(--grid) 75%, #3a2a1c); }
-#mixSetup .opt-sw .switch:checked::after { transform: translateX(18px); }
+:is(#mixSetup, #examSetup) .sheet-card { gap: 12px; }
+:is(#mixSetup, #examSetup) .sheet-card { width: min(720px, 100%); }
+:is(#mixSetup, #examSetup) h2 { margin-bottom: 0; }
+:is(#mixSetup, #examSetup) .sheet-sub { margin: 2px 0 6px; font-size: 14px; color: var(--ink-soft); }
+:is(#mixSetup, #examSetup) .sheet-sec { margin-top: 18px; }
+:is(#mixSetup, #examSetup) [hidden] { display: none !important; }
+:is(#mixSetup, #examSetup) .nav { margin-top: 16px; }
+:is(#mixSetup, #examSetup) .opt-sw { margin-top: 16px; border: 0; border-radius: 0; overflow: visible; }
+:is(#mixSetup, #examSetup) .opt-sw .opt-row { padding: 9px 2px !important; border-top: 1px solid var(--line); }
+:is(#mixSetup, #examSetup) .opt-sw .opt-row:last-child { border-bottom: 1px solid var(--line); }
+:is(#mixSetup, #examSetup) .opt-sw .opt-row[hidden] { display: none !important; }
+:is(#mixSetup, #examSetup) .opt-sw .opt-row b { font-size: 16px; font-weight: 400; }
+:is(#mixSetup, #examSetup) .opt-sw .opt-row b small { display: inline; margin-left: 6px; font-size: 13px; font-weight: 400; color: var(--ink-soft); }
+:is(#mixSetup, #examSetup) .opt-sw .switch { width: 42px !important; height: 24px !important; }
+:is(#mixSetup, #examSetup) .opt-sw .switch::after { width: 18px; height: 18px; }
+:is(#mixSetup, #examSetup) .opt-sw .switch:checked { background: color-mix(in srgb, var(--grid) 75%, #3a2a1c); }
+:is(#mixSetup, #examSetup) .opt-sw .switch:checked::after { transform: translateX(18px); }
 
 /* v50 考完的大章：三個字的「有進步」字小一點 */
 .result-stamp.s3 { letter-spacing: 0; }
@@ -2243,7 +2243,6 @@ button .arr.r { margin: 0 -.3em 0 .1em; }
 /* ---- 評量卷 ---- */
 .papers-acts { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 @media (max-width: 700px) { .papers-acts { grid-template-columns: 1fr; } }
-#examPresets { grid-template-columns: repeat(3, 1fr); }
 .exam-head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; margin: 4px 0 8px; }
 .exam-head h1 { font-size: 24px; }
 .exam-clock { font-variant-numeric: tabular-nums; font-weight: 700; color: var(--ink-soft); white-space: nowrap; }
@@ -2287,7 +2286,6 @@ button .arr.r { margin: 0 -.3em 0 .1em; }
 @media (max-width: 700px) {
   .exam-opts { grid-template-columns: 1fr; }
   .exam-opt { font-size: 23px; padding: 14px; }
-  #examPresets { grid-template-columns: 1fr; }
 }
 
 /* 重點整理 */
@@ -2296,16 +2294,6 @@ button .arr.r { margin: 0 -.3em 0 .1em; }
 .focus-row b { display: block; font-size: 14px; color: var(--ink-soft); margin-bottom: 4px; }
 .focus-row p { margin: 0; font-size: 17px; line-height: 1.7; }
 
-/* 評量卷選課：固定欄位對齊 */
-#examLessons { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-#examLessons .chip { min-height: 86px; align-content: center; }
-#examLessons .chip b { font-size: 17px; }
-#examLessons .chip small { line-height: 1.35; }
-#examPresets { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-@media (max-width: 600px) {
-  #examLessons { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  #examLessons .chip { min-height: 78px; }
-}
 /* 重點整理：一張卡，標籤在左、內容在右 */
 .focus-body { display: block; background: var(--card); border: 1.5px solid var(--line); border-radius: var(--r); padding: 6px 18px; }
 .focus-row { display: grid; grid-template-columns: 92px 1fr; gap: 14px; padding: 14px 0; border: 0; border-radius: 0; background: none; }
@@ -2336,3 +2324,55 @@ button .arr.r { margin: 0 -.3em 0 .1em; }
 .toast { pointer-events: none; z-index: 30; }
 .sheet.cf { z-index: 60; touch-action: manipulation; }
 .exam-nav { z-index: 10; touch-action: manipulation; }
+
+/* v66 評量卷：照考圈詞、合併考的樣式重排 */
+.papers-acts { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.zone.mybook .zone-head .zone-link ~ .zone-link { margin-left: 14px; }
+#examPresets { display: grid; gap: 10px; grid-template-columns: repeat(3, minmax(0, 1fr)) !important; }
+#examPresets .chip { height: 66px !important; padding: 8px 6px !important; }
+#examPresets .chip::before { display: none !important; }
+#exam:not([hidden]) { height: auto; min-height: 100%; box-sizing: border-box; padding-bottom: 32px; }
+#exam .exam-clock { margin-left: 14px; font-weight: 400; }
+#exam .exam-clock.low { font-weight: 700; }
+#examDots.progress-dots.clickable { width: min(560px, 100%); margin: -20px auto 20px; }
+#exam .exam-body { width: min(1040px, 100%); max-width: none; margin: 8px auto 0; gap: 18px; }
+#exam .exam-prompt { font-size: 28px; }
+#exam .exam-sub { font-size: 16px; margin-top: -8px; }
+#exam .exam-tools { display: grid; grid-template-columns: repeat(3, minmax(0, 150px)); justify-content: center; gap: 10px; width: 100%; margin-top: 10px; }
+#exam .exam-tools .btn { min-height: 42px; height: 42px; font-size: 15px; border-radius: 12px; background: var(--card); border: 1.5px solid var(--line); color: var(--ink); min-width: 0; width: 100%; }
+#exam .dict-cell.pair2 { margin-left: 20px; }
+#exam .exam-opt { min-height: 72px; padding: 10px 18px; display: grid; place-items: center; border-width: 1.5px; }
+#exam .exam-opts.long .exam-opt { justify-items: start; }
+.exam-zy { display: inline-block; font-size: 17px; line-height: 1; }
+#exam .exam-nav { position: static; width: min(1040px, 100%); max-width: none; padding-top: 32px; }
+#exam .exam-nav .btn { font-weight: 700; padding: 0 0 2px; }
+@media (orientation: portrait) { #examReview .rv-box { width: 58px; height: 58px; } #examReview .rv-ans, #examReview .rv-cell.miss .rv-ans { width: 58px; } #examReview .rv-row { gap: 6px; } #examReview .rv-zy { width: 18px; } #examReview .exam-card { padding: 14px; } }
+/* 對答案：兩欄卡片、跟考圈詞同一種格子 */
+#examReview .review-grid { margin-bottom: 8px; }
+#examReview .exam-card { margin: 0; align-content: start; }
+#examReview .exam-card.pending { border-color: var(--line); }
+#examReview .exam-card-head b { font-size: 19px; }
+#examReview .exam-pts { font-size: 14px; font-weight: 400; }
+#examReview .exam-ans { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 24px; font-size: 20px; }
+#examReview .ea { display: inline-flex; align-items: center; gap: 8px; }
+#examReview .ea i { font-style: normal; font-weight: 700; font-size: 17px; }
+#examReview .ea.ok i { color: var(--ok); } #examReview .ea.miss i { color: var(--stamp); }
+#examReview .ea small { font: 14px system-ui, sans-serif; color: var(--ink-soft); }
+#examReview .exam-zy { font-size: 13px; }
+#examReview .rb-main { grid-template-columns: 1fr 2fr; gap: 12px; }
+#examReview .rb-main:has(#btnExamFix[hidden]) { grid-template-columns: 1fr; }
+#examReview .rb-main .btn:not(.primary) { background: var(--card); border: 1.5px solid var(--line); }
+/* 重點整理：注音直排 */
+.fz { display: inline-flex; align-items: center; gap: 10px; margin-right: 28px; }
+.fz-ch { display: inline-flex; align-items: center; gap: 2px; font-family: var(--font-kai); font-size: 24px; line-height: 1; }
+.fz-ch .zy { font-size: 11px; }
+.fi { display: block; }
+.focus-row .fi b { display: inline; font-family: var(--font-kai); font-size: 20px; font-weight: 700; color: var(--ink); margin: 0 12px 0 0; }
+@media (max-width: 700px) { .papers-acts { grid-template-columns: 1fr; } }
+/* v66 造句題：按鈕跟在輸入框下面，iPad 鍵盤打開時也看得到、按得到 */
+#exam.q-text .exam-body { gap: 12px; margin-top: 0; }
+#exam.q-text .exam-text { padding: 10px 16px; resize: none; }
+#exam.q-text .exam-nav { margin-top: 0; padding-top: 14px; width: min(680px, 100%); }
+#exam.q-text { padding-bottom: 50vh !important; }
+/* 正在對答案時先不能按 */
+#exam.busy .exam-body, #exam.busy .exam-nav, #exam.busy .topbar, #exam.busy .progress-dots { pointer-events: none; opacity: .55; }

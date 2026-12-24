@@ -1,10 +1,10 @@
 // 離線快取：App 本體先存起來，沒網路也能練習
-var V = 'szp-v65';
-// 與 index.html 的 ?v=65 一致，避免新舊版檔案混在一起
-var FILES = ['./', 'index.html', 'style.css?v=65', 'app.js?v=65', 'judge.js?v=65',
-  'lib/hanzi-writer.min.js', 'data/confusables.js?v=65', 'data/optzy.js?v=65',
-  'data/extras.js?v=65', 'data/focus.js?v=65', 'data/lessons.js?v=65',
-  'data/radicals.js?v=65', 'data/strokes.js?v=65', 'data/zhuyin.js?v=65',
+var V = 'szp-v66';
+// 與 index.html 的 ?v=66 一致，避免新舊版檔案混在一起
+var FILES = ['./', 'index.html', 'style.css?v=66', 'app.js?v=66', 'judge.js?v=66',
+  'lib/hanzi-writer.min.js', 'data/confusables.js?v=66', 'data/optzy.js?v=66',
+  'data/extras.js?v=66', 'data/focus.js?v=66', 'data/lessons.js?v=66',
+  'data/radicals.js?v=66', 'data/strokes.js?v=66', 'data/zhuyin.js?v=66',
   'manifest.webmanifest', 'icon-180.png', 'icon-192.png'];
 self.addEventListener('install', function (e) {
   // cache:'reload' 繞過 HTTP 快取，確保新版快取裡裝的是新版檔案
